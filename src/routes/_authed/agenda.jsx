@@ -100,7 +100,7 @@ function Agenda() {
 
   const agendarPath = centroId ? `/agendar/${centroId}` : "/agendar";
   const agendarUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${agendarPath}` : `https://medicapp-352v.vercel.app${agendarPath}`;
+    typeof window !== "undefined" ? `${window.location.origin}${agendarPath}` : `https://saluxen-crm.vercel.app${agendarPath}`;
 
   return (
     <div>

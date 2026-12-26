@@ -49,7 +49,7 @@ function DemoPage() {
     .join("")
     .toUpperCase();
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://medicapp-352v.vercel.app";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://saluxen-crm.vercel.app";
   const agendarUrl = centro.id ? `${origin}/agendar/${centro.id}` : `${origin}/agendar`;
   const recipeDemoUrl = `${origin}/verificar/demo-recipe/recipe`;
   const portalUrl = `${origin}/portal`;
