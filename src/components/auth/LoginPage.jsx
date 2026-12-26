@@ -42,7 +42,18 @@ export function LoginPage() {
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
 
   return (
-    <AuthLayout icon={LogIn} title="Bienvenido a Saluxen" subtitle="Inicia sesión en tu CRM clínico">
+    <AuthLayout
+      icon={LogIn}
+      title={
+        <span>
+          Bienvenido a{" "}
+          <span className="bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text font-extrabold text-transparent">
+            Saluxen
+          </span>
+        </span>
+      }
+      subtitle="Inicia sesión en tu CRM clínico"
+    >
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">

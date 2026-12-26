@@ -145,13 +145,18 @@ export default function Sidebar({ onNavigate }) {
         ) : (
           <BrandMark className="h-16 w-16 shrink-0" />
         )}
-        <div className="min-w-0">
-          <p className="truncate font-heading text-[14px] font-semibold leading-tight text-foreground">
+        <div className="min-w-0 flex-1">
+          <p
+            title={tituloActivo}
+            className={`font-heading font-extrabold tracking-tight leading-tight bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(13,148,136,0.12)] ${
+              String(tituloActivo || "").length > 14 ? "text-[18px] line-clamp-2" : "text-[26px] truncate"
+            }`}
+          >
             {tituloActivo}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">
+          <span className="mt-1.5 inline-flex items-center rounded-full border border-teal-500/25 bg-teal-500/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-teal-700">
             {esConsolaSaas ? "Panel del propietario" : centro?.tipo || "CRM clínico"}
-          </p>
+          </span>
         </div>
       </div>
 
