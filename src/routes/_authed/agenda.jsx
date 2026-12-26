@@ -164,7 +164,7 @@ function Agenda() {
                   const dataUrl = await QRCode.toDataURL(agendarUrl, { width: 400, margin: 2 });
                   const a = document.createElement("a");
                   a.href = dataUrl;
-                  a.download = "QR-Citas-24-7-MedicApp.png";
+                  a.download = "QR-Citas-24-7-Saluxen.png";
                   a.click();
                 }}
               >

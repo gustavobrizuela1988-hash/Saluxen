@@ -11,6 +11,7 @@ import AlergiaBanner from "@/components/AlergiaBanner";
 import SignosVitales from "@/components/consultas/SignosVitales";
 import DosisEnConsulta from "@/components/consultas/DosisEnConsulta";
 import CamposEspecialidad from "@/components/consultas/CamposEspecialidad";
+import EscalasEspecialidad from "@/components/consultas/EscalasEspecialidad";
 import Cie10Picker from "@/components/consultas/Cie10Picker";
 import ExamenesSolicitados from "@/components/consultas/ExamenesSolicitados";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/FormField";
@@ -126,6 +127,7 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
   const [form, setForm] = useState(() => vacio(pacienteId));
   const [pendiente, setPendiente] = useState(null);
   const [destino, setDestino] = useState("plan_terapeutico");
+  const [escalasConsulta, setEscalasConsulta] = useState([]);
 
   useEffect(() => {
     setPendiente(insercionPendiente());
@@ -266,6 +268,7 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
         estado_vacunacion: form.estado_vacunacion,
         representante: form.representante,
         campos_personalizados: campos,
+        escalas_aplicadas: escalasConsulta,
         estado: original?.estado || "Finalizada",
       };
 
@@ -295,6 +298,19 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
           await base44.entities.Orden.create(
             await conCentro({ consulta_id: consultaId, id_consulta: idConsulta, ...datosOrden, estado: "Pendiente", documentos: [] })
           );
+        for (const esc of escalasConsulta) {
+          if (!esc._guardada) {
+            await base44.entities.EscalaAplicada.create(
+              await conCentro({
+                ...esc,
+                paciente_id: payload.paciente_id,
+                paciente_nombre: payload.paciente_nombre,
+                consulta_id: consultaId,
+                id_consulta: idConsulta,
+              })
+            );
+          }
+        }
         await registrarAuditoria("Consulta", "Editar", `${idConsulta} · ${payload.paciente_nombre}`, consultaId);
         invalidarCatalogo();
         navigate({ to: "/consultas/$consultaId", params: { consultaId } });
@@ -303,6 +319,17 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
         await base44.entities.Orden.create(
           await conCentro({ consulta_id: consulta.id, id_consulta: idConsulta, ...datosOrden, estado: "Pendiente", documentos: [] })
         );
+        for (const esc of escalasConsulta) {
+          await base44.entities.EscalaAplicada.create(
+            await conCentro({
+              ...esc,
+              paciente_id: payload.paciente_id,
+              paciente_nombre: payload.paciente_nombre,
+              consulta_id: consulta.id,
+              id_consulta: idConsulta,
+            })
+          );
+        }
         // Ingreso automático según la tarifa del centro (Ajustes > Tarifas).
         const cfg = await catalogo.configuracion();
         const tarifas = {
@@ -412,6 +439,17 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
                 <TextArea rows={4} value={form.examen_fisico} onChange={set("examen_fisico")} />
               </Field>
               <CamposEspecialidad especialidad={form.especialidad} form={form} set={set} plantilla={plantilla} />
+              <EscalasEspecialidad
+                especialidad={form.especialidad}
+                signos={{
+                  tension_arterial: form.tension_arterial,
+                  frecuencia_cardiaca: form.frecuencia_cardiaca,
+                  peso: form.peso_kg,
+                }}
+                paciente={paciente}
+                escalasConsulta={escalasConsulta}
+                onChangeEscalas={setEscalasConsulta}
+              />
             </div>
           </section>
         </div>

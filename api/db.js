@@ -118,7 +118,7 @@ async function ensureSchemaAndSeed(p) {
           id: "local-admin",
           email: "admin@medicapp.local",
           password: "admin123",
-          full_name: "Propietario MedicApp",
+          full_name: "Propietario Saluxen",
           role: "admin",
           cargo: "Administrador",
           centro_id: "",

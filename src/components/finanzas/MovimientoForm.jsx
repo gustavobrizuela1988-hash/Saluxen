@@ -86,7 +86,7 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
       );
       if (moneda === "Bs") {
         try {
-          localStorage.setItem("medicapp_tasa", JSON.stringify({ tasa: tasaNum, fecha: toISODate(new Date()) }));
+          localStorage.setItem("Saluxen_tasa", JSON.stringify({ tasa: tasaNum, fecha: toISODate(new Date()) }));
         } catch {
           // Sin almacenamiento: la tasa se escribe cada vez.
         }

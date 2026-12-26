@@ -16,11 +16,11 @@ function SaasWhatsapp() {
   const [token, setToken] = useState("");
   const [bridgeUrl, setBridgeUrl] = useState("");
   const [bridgeKey, setBridgeKey] = useState("");
-  const [instanceName, setInstanceName] = useState("medicapp");
+  const [instanceName, setInstanceName] = useState("Saluxen");
   const [qrReal, setQrReal] = useState(null);
   const [cargandoQr, setCargandoQr] = useState(false);
   const [testTo, setTestTo] = useState("584244583261");
-  const [testMsg, setTestMsg] = useState("Hola, prueba de conexión desde MedicApp WhatsApp.");
+  const [testMsg, setTestMsg] = useState("Hola, prueba de conexión desde Saluxen WhatsApp.");
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ function SaasWhatsapp() {
           setToken(cfg.token === "admin123" ? "" : cfg.token || "");
           setBridgeUrl(cfg.bridge_url || "");
           setBridgeKey(cfg.bridge_key || "");
-          setInstanceName(cfg.instance_name || "medicapp");
+          setInstanceName(cfg.instance_name || "Saluxen");
         }
       })
       .catch(() => {});
@@ -48,7 +48,7 @@ function SaasWhatsapp() {
       token: token.trim(),
       bridge_url: bridgeUrl.trim(),
       bridge_key: bridgeKey.trim(),
-      instance_name: instanceName.trim() || "medicapp",
+      instance_name: instanceName.trim() || "Saluxen",
     };
     if (registroId) {
       await base44.entities.ConfiguracionWhatsApp.update(registroId, payload);
@@ -73,7 +73,7 @@ function SaasWhatsapp() {
           action: "qr",
           bridgeUrl: bridgeUrl.trim(),
           bridgeApiKey: bridgeKey.trim(),
-          instanceName: instanceName.trim() || "medicapp",
+          instanceName: instanceName.trim() || "Saluxen",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -103,7 +103,7 @@ function SaasWhatsapp() {
             action: "send_bridge",
             bridgeUrl: bridgeUrl.trim(),
             bridgeApiKey: bridgeKey.trim(),
-            instanceName: instanceName.trim() || "medicapp",
+            instanceName: instanceName.trim() || "Saluxen",
             to: testTo,
             message: testMsg,
           }),
@@ -211,7 +211,7 @@ function SaasWhatsapp() {
                 />
               </Field>
               <Field label="Nombre de instancia">
-                <TextInput autoComplete="off" value={instanceName} onChange={(e) => setInstanceName(e.target.value)} placeholder="medicapp" />
+                <TextInput autoComplete="off" value={instanceName} onChange={(e) => setInstanceName(e.target.value)} placeholder="Saluxen" />
               </Field>
               <Field label="API Key del puente">
                 <PasswordInput autoComplete="new-password" value={bridgeKey} onChange={(e) => setBridgeKey(e.target.value)} placeholder="tu-api-key" />

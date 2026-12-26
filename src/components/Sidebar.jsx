@@ -127,8 +127,8 @@ export default function Sidebar({ onNavigate }) {
     ? saasCfg?.logo_claro || saasCfg?.favicon_url || ""
     : marca?.logo_url || "";
   const tituloActivo = esConsolaSaas
-    ? saasCfg?.nombre_comercial || "MedicApp SaaS"
-    : centro?.nombre || marca?.nombre_comercial || marca?.nombre_centro || "MedicApp";
+    ? saasCfg?.nombre_comercial || "Saluxen SaaS"
+    : centro?.nombre || marca?.nombre_comercial || marca?.nombre_centro || "Saluxen";
 
   return (
     <div className="flex h-full flex-col">

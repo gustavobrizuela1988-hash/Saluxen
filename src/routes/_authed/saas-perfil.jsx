@@ -18,7 +18,7 @@ const DEFAULT_SAAS = {
   logo_claro: "",
   logo_oscuro: "",
   favicon_url: "",
-  nombre_comercial: "MedicApp SaaS",
+  nombre_comercial: "Saluxen SaaS",
   tipo_empresa: "Software / SaaS",
   sector: "Salud Digital",
   tipo_registro: "RIF Jurídico",
@@ -28,7 +28,7 @@ const DEFAULT_SAAS = {
   representante: "Gustavo Brizuela",
   cargo: "Founder & CEO",
   correo_corporativo: "admin@medicapp.local",
-  correo_soporte: "soporte@medicapp.local",
+  correo_soporte: "soporte@Saluxen.local",
   codigo_pais: "+58",
   telefono: "414-0000000",
   direccion_fiscal: "Caracas, Venezuela",
@@ -40,7 +40,7 @@ const DEFAULT_SAAS = {
     verificar_correo_clinica: false,
     aviso_privacidad: true,
   },
-  texto_privacidad: "Este correo fue enviado por MedicApp SaaS. Si no desea recibir más comunicaciones comerciales, puede darse de baja aquí.",
+  texto_privacidad: "Este correo fue enviado por Saluxen SaaS. Si no desea recibir más comunicaciones comerciales, puede darse de baja aquí.",
 };
 
 function TooltipInfo({ texto }) {
@@ -184,7 +184,7 @@ function SaasPerfil() {
             </div>
 
             <Field label="Nombre comercial de la plataforma / SaaS">
-              <TextInput value={form.nombre_comercial} onChange={set("nombre_comercial")} placeholder="MedicApp SaaS" />
+              <TextInput value={form.nombre_comercial} onChange={set("nombre_comercial")} placeholder="Saluxen SaaS" />
             </Field>
 
             <div className="grid gap-3 sm:grid-cols-2">

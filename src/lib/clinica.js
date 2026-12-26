@@ -1,5 +1,5 @@
 export const CENTRO = {
-  nombre: "MedicApp · Centro Clínico",
+  nombre: "Saluxen · Centro Clínico",
   rif: "",
   telefono: "",
   instagram: "",

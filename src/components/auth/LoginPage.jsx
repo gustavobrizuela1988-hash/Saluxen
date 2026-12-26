@@ -42,7 +42,7 @@ export function LoginPage() {
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
 
   return (
-    <AuthLayout icon={LogIn} title="Bienvenido a MedicApp" subtitle="Inicia sesión en tu CRM clínico">
+    <AuthLayout icon={LogIn} title="Bienvenido a Saluxen" subtitle="Inicia sesión en tu CRM clínico">
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">

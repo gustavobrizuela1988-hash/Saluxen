@@ -109,7 +109,7 @@ function Tickets() {
         description={
           vistaPropietario
             ? "Mensajes y reportes enviados por los centros clientes. Responde y marca como resuelto."
-            : "Reporta cualquier falla o solicitud al propietario de MedicApp y haz seguimiento aquí."
+            : "Reporta cualquier falla o solicitud al propietario de Saluxen y haz seguimiento aquí."
         }
       />
 
@@ -156,7 +156,7 @@ function Tickets() {
             </Button>
             {asunto.trim() && (
               <a
-                href={`mailto:?subject=${encodeURIComponent(`[Ticket MedicApp · ${centro?.nombre || ""}] ${asunto}`)}&body=${encodeURIComponent(`Área: ${modulo}\nPrioridad: ${prioridad}\nUsuario: ${user?.email || ""}\n\n${descripcion}`)}`}
+                href={`mailto:?subject=${encodeURIComponent(`[Ticket Saluxen · ${centro?.nombre || ""}] ${asunto}`)}&body=${encodeURIComponent(`Área: ${modulo}\nPrioridad: ${prioridad}\nUsuario: ${user?.email || ""}\n\n${descripcion}`)}`}
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2 text-[11.5px] font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 <Mail className="h-3.5 w-3.5" /> También notificar por correo
@@ -200,7 +200,7 @@ function Tickets() {
 
                 {t.respuesta_propietario && !vistaPropietario && (
                   <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-[12px]">
-                    <p className="font-semibold text-primary">Respuesta de soporte MedicApp:</p>
+                    <p className="font-semibold text-primary">Respuesta de soporte medicapp:</p>
                     <p className="mt-0.5 whitespace-pre-line">{t.respuesta_propietario}</p>
                   </div>
                 )}

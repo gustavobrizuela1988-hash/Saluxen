@@ -21,7 +21,7 @@ export const PLANTILLAS_VENTAS = [
     id: "p1",
     titulo: "Confirmar Demo Pediatría",
     texto:
-      "Hola Dr(a). {NOMBRE}, le saluda el equipo de MedicApp. Confirmamos su demo personalizada para hoy donde veremos historia clínica pediátrica, control de vacunas con lotes y órdenes en PDF por WhatsApp.",
+      "Hola Dr(a). {NOMBRE}, le saluda el equipo de Saluxen. Confirmamos su demo personalizada para hoy donde veremos historia clínica pediátrica, control de vacunas con lotes y órdenes en PDF por WhatsApp.",
   },
   {
     id: "p2",
@@ -33,7 +33,7 @@ export const PLANTILLAS_VENTAS = [
     id: "p3",
     titulo: "Link de Pago y Activación",
     texto:
-      "¡Excelente decisión, Dr(a). {NOMBRE}! Aquí tiene su enlace de activación para iniciar hoy mismo el onboarding técnico de su consultorio en MedicApp.",
+      "¡Excelente decisión, Dr(a). {NOMBRE}! Aquí tiene su enlace de activación para iniciar hoy mismo el onboarding técnico de su consultorio en Saluxen.",
   },
 ];
 
@@ -75,7 +75,7 @@ const SEED_LEADS = [
         id: "m2",
         tipo: "saliente",
         autor: "Gustavo Brizuela",
-        texto: "¡Hola Dra. Mariana! MedicApp tiene inventario de vacunas con lote, vencimiento y descuento automático por dosis. ¿Agendamos una demo de 15 min hoy?",
+        texto: "¡Hola Dra. Mariana! Saluxen tiene inventario de vacunas con lote, vencimiento y descuento automático por dosis. ¿Agendamos una demo de 15 min hoy?",
         hora: "10:02",
       },
       {

@@ -121,7 +121,7 @@ function PanelEjecutivo() {
     <div>
       <PageHeader
         eyebrow="Panel ejecutivo clínico"
-        title="MedicApp"
+        title="Saluxen"
         description="KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
       >
         <Link

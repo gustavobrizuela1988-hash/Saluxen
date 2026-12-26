@@ -116,7 +116,7 @@ function Plataforma() {
   return (
     <div>
       <PageHeader
-        eyebrow="Base de clientes · MedicApp"
+        eyebrow="Base de clientes · Saluxen"
         title="Clientes y módulos"
         description="Registre cada centro cliente, cree sus usuarios, ajuste el precio de cada módulo y entre a su CRM cuando lo necesite."
       >

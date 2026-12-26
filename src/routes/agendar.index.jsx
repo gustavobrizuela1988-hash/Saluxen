@@ -165,7 +165,7 @@ function AgendarGeneral() {
       <div className="mx-auto max-w-xl">
         <div className="mb-6 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-            <Stethoscope className="h-3.5 w-3.5" /> Autoagendamiento 24/7 · MedicApp
+            <Stethoscope className="h-3.5 w-3.5" /> Autoagendamiento 24/7 · Saluxen
           </span>
           <h1 className="mt-2 font-heading text-2xl font-semibold">Agenda tu cita médica online</h1>
           <p className="text-[12.5px] text-muted-foreground">No necesitas estar registrado previamente.</p>

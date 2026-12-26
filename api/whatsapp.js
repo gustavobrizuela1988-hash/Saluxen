@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     // Modo Puente QR (Evolution API / WAHA) para obtener QR real de vinculación
     if (action === "qr" && bridgeUrl) {
       const base = bridgeUrl.replace(/\/+$/, "");
-      const inst = encodeURIComponent(instanceName || "medicapp");
+      const inst = encodeURIComponent(instanceName || "Saluxen");
       const qrRes = await fetch(`${base}/instance/connect/${inst}`, {
         method: "GET",
         headers: {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     if (action === "send_bridge" && bridgeUrl) {
       const cleanTo = String(to || "").replace(/[^\d]/g, "");
       const base = bridgeUrl.replace(/\/+$/, "");
-      const inst = encodeURIComponent(instanceName || "medicapp");
+      const inst = encodeURIComponent(instanceName || "Saluxen");
       const bRes = await fetch(`${base}/message/sendText/${inst}`, {
         method: "POST",
         headers: {
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
           messaging_product: "whatsapp",
           to: cleanTo,
           type: "text",
-          text: { preview_url: false, body: String(message || "Mensaje desde MedicApp") },
+          text: { preview_url: false, body: String(message || "Mensaje desde Saluxen") },
         };
 
     const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(finalPhoneId)}/messages`, {

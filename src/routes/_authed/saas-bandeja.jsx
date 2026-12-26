@@ -94,7 +94,7 @@ function SaasBandeja() {
                 action: "send_bridge",
                 bridgeUrl: cfg.bridge_url,
                 bridgeApiKey: cfg.bridge_key,
-                instanceName: cfg.instance_name || "medicapp",
+                instanceName: cfg.instance_name || "Saluxen",
                 to: activo.telefono,
                 message: texto.trim(),
               }),
@@ -172,7 +172,7 @@ function SaasBandeja() {
   return (
     <div>
       <PageHeader
-        eyebrow="Bandeja omnicanal · Ventas MedicApp"
+        eyebrow="Bandeja omnicanal · Ventas Saluxen"
         title="Bandeja Comercial"
         description="Conversaciones de WhatsApp, notas internas, transcripciones y conversión directa a Clínica Activa."
       />

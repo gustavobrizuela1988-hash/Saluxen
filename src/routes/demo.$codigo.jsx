@@ -15,7 +15,7 @@ export const Route = createFileRoute("/demo/$codigo")({
   loader: ({ params }) => datosDemo({ data: { codigo: params.codigo } }),
   head: () => ({
     meta: [
-      { title: "Demostración Interactiva · MedicApp" },
+      { title: "Demostración Interactiva · Saluxen" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -37,10 +37,10 @@ function DemoPage() {
   const tel = String(centro.telefono || "").replace(/[^\d]/g, "");
   const mensaje = `Hola${
     centro.responsable ? ` ${centro.responsable}` : ""
-  }, vi la demostración interactiva de ${centro.nombre} en MedicApp y quiero activar mi prueba gratis de 15 días.`;
+  }, vi la demostración interactiva de ${centro.nombre} en Saluxen y quiero activar mi prueba gratis de 15 días.`;
   const wsp = tel ? waLink(tel, mensaje) : `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
   const correo = centro.correo
-    ? `mailto:${centro.correo}?subject=${encodeURIComponent("Quiero una demostración de MedicApp")}`
+    ? `mailto:${centro.correo}?subject=${encodeURIComponent("Quiero una demostración de Saluxen")}`
     : "";
   const iniciales = centro.nombre
     .split(/\s+/)
@@ -92,9 +92,9 @@ function DemoPage() {
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         <section className="py-8 sm:py-10">
-          <p className="eyebrow">CRM clínico todo-en-uno · MedicApp</p>
+          <p className="eyebrow">CRM clínico todo-en-uno · Saluxen</p>
           <h1 className="mt-2 max-w-3xl text-2xl font-semibold leading-tight sm:text-[34px]">
-            Así opera {centro.nombre} con MedicApp todos los días
+            Así opera {centro.nombre} con Saluxen todos los días
           </h1>
           <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-muted-foreground">
             Explora cada módulo en tiempo real: agenda 24/7 con QR, historia clínica CIE-10, récipes verificables, finanzas bimoneda USD/Bs, inventario de vacunas y comisiones médicas.
@@ -428,7 +428,7 @@ function DemoPage() {
 
         <section className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:flex-row sm:items-center">
           <div>
-            <p className="text-[13.5px] font-semibold">¿Quiere probar MedicApp con los datos reales de su consultorio?</p>
+            <p className="text-[13.5px] font-semibold">¿Quiere probar Saluxen con los datos reales de su consultorio?</p>
             <p className="mt-0.5 text-[12px] text-muted-foreground">
               Activamos su centro, logo, especialidades y enlaces de citas 24/7 en minutos (15 días gratis).
             </p>
@@ -458,13 +458,13 @@ function Inactivo() {
         <CalendarDays className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
         <h1 className="text-lg font-semibold">Este enlace de demostración no está activo</h1>
         <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-          Pida al centro un enlace actualizado o conozca MedicApp desde la página principal.
+          Pida al centro un enlace actualizado o conozca Saluxen desde la página principal.
         </p>
         <Link
           to="/"
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground"
         >
-          Ir a MedicApp
+          Ir a Saluxen
         </Link>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { centroIdActual } from "@/lib/centroActual";
+import { asegurarEspecialidadCentro } from "@/lib/especialidades";
 
 export async function asignarCentroAUsuario({ data }) {
   const user = await base44.auth.me();
@@ -9,8 +10,9 @@ export async function asignarCentroAUsuario({ data }) {
   return base44.entities.User.update(data.userId, { centro_id: data.centroId || "" });
 }
 
-async function crearFichaMedico({ centroId, nombre, mpps, cargo }) {
+async function crearFichaMedico({ centroId, nombre, mpps, cargo, especialidad }) {
   if (cargo !== "Médico" || !nombre) return;
+  if (especialidad) await asegurarEspecialidadCentro(centroId, especialidad);
   const existentes = await base44.entities.Medico.filter(
     { centro_id: centroId, nombre_completo: nombre },
     { limit: 1 }
@@ -19,6 +21,7 @@ async function crearFichaMedico({ centroId, nombre, mpps, cargo }) {
   await base44.entities.Medico.create({
     centro_id: centroId,
     nombre_completo: nombre,
+    especialidad_principal: especialidad || "",
     colegiatura_mpps: mpps || "",
     activo: true,
   });

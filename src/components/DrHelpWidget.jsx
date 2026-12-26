@@ -89,7 +89,7 @@ function responderDrHelp(texto, ruta) {
     ? "Estás en **Finanzas e Inventario**: puedes manejar USD/Bs, vacunas, precios editables y Seguros HCM."
     : ruta.includes("agenda")
       ? "Estás en **Agenda**: arriba tienes tu enlace y QR de Autoagendamiento 24/7."
-      : "Soy **Dr Help**, tu asistente inteligente de MedicApp.";
+      : "Soy **Dr Help**, tu asistente inteligente de Saluxen.";
   return {
     texto: `${contexto} Toca cualquiera de las preguntas rápidas o pregúntame sobre citas 24/7, QR/PDF, USD/Bs, vacunas, HCM, permisos o WhatsApp.`,
     link: null,
@@ -103,7 +103,7 @@ export default function DrHelpWidget() {
   const [mensajes, setMensajes] = useState([
     {
       de: "bot",
-      texto: "¡Hola! Soy **Dr Help**, tu asistente de MedicApp. ¿En qué te ayudo hoy?",
+      texto: "¡Hola! Soy **Dr Help**, tu asistente de Saluxen. ¿En qué te ayudo hoy?",
       link: null,
     },
   ]);
@@ -127,7 +127,7 @@ export default function DrHelpWidget() {
               </span>
               <div>
                 <p className="text-[13px] font-semibold leading-none">Dr Help · Asistente IA</p>
-                <p className="mt-0.5 text-[10.5px] opacity-85">Guía interactiva y soporte MedicApp</p>
+                <p className="mt-0.5 text-[10.5px] opacity-85">Guía interactiva y soporte Saluxen</p>
               </div>
             </div>
             <button

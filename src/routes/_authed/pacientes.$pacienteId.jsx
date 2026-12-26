@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays, Trash2, Activity } from "lucide-react";
 import { toast } from "sonner";
 import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import AlergiaBanner from "@/components/AlergiaBanner";
+import AdjuntosClinicos from "@/components/AdjuntosClinicos";
 import PacienteForm from "@/components/pacientes/PacienteForm";
 import SignosVitalesChart from "@/components/pacientes/SignosVitalesChart";
 import { Button, SectionTitle } from "@/components/forms/FormField";
@@ -28,6 +29,14 @@ function FichaPaciente() {
   const [paciente, setPaciente] = useState(null);
   const [consultas, setConsultas] = useState([]);
   const [ordenes, setOrdenes] = useState([]);
+  const [escalas, setEscalas] = useState([]);
+
+  useEffect(() => {
+    if (!pacienteId) return;
+    base44.entities.EscalaAplicada.filter({ paciente_id: pacienteId }, "-fecha", 50)
+      .then((res) => setEscalas(Array.isArray(res) ? res : []))
+      .catch(() => setEscalas([]));
+  }, [pacienteId]);
   const [tratamientos, setTratamientos] = useState([]);
   const [citas, setCitas] = useState([]);
   const [editOpen, setEditOpen] = useState(false);
@@ -151,6 +160,43 @@ function FichaPaciente() {
           <div className="surface p-5">
             <SectionTitle>Evolución de signos vitales e IMC</SectionTitle>
             <SignosVitalesChart data={vitales} />
+          </div>
+
+          <AdjuntosClinicos
+            pacienteId={paciente.id}
+            pacienteNombre={paciente.nombre_completo}
+            titulo="Estudios, Radiografías, Ecosonogramas, Audios y Videos"
+          />
+
+          <div className="surface p-5">
+            <SectionTitle action={<span className="text-[11px] text-muted-foreground">{escalas.length} registros</span>}>
+              <span className="inline-flex items-center gap-1.5">
+                <Activity className="h-4 w-4 text-primary" /> Evolución de Escalas Clínicas
+              </span>
+            </SectionTitle>
+            {escalas.length === 0 ? (
+              <p className="py-4 text-center text-[12px] text-muted-foreground">
+                Aún no se han aplicado escalas clínicas a este paciente.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {escalas.map((e, idx) => (
+                  <div key={e.id || idx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs">
+                    <div>
+                      <p className="font-semibold text-foreground">{e.escala_nombre}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {e.especialidad} · {e.fecha ? fmtFecha(e.fecha.slice(0, 10)) : ""}
+                        {e.id_consulta ? ` · ${e.id_consulta}` : ""}
+                      </p>
+                      {e.interpretacion && <p className="text-[11px] text-foreground/80 mt-0.5">{e.interpretacion}</p>}
+                    </div>
+                    <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-bold">
+                      {e.puntaje} · {e.categoria}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { invalidarCatalogo } from "@/lib/catalogo";
-import { conCentro } from "@/lib/centroActual";
+import { conCentro, centroIdActual } from "@/lib/centroActual";
+import { asegurarEspecialidadCentro } from "@/lib/especialidades";
 import { DIAS_ORDEN, resumenHorarios } from "@/lib/horarios";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
@@ -73,6 +74,13 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
       };
       if (medico?.id) await base44.entities.Medico.update(medico.id, payload);
       else await base44.entities.Medico.create(await conCentro(payload));
+      const cId = medico?.centro_id || centroIdActual();
+      if (payload.especialidad_principal) {
+        await asegurarEspecialidadCentro(cId, payload.especialidad_principal);
+      }
+      for (const sec of payload.especialidades_secundarias || []) {
+        await asegurarEspecialidadCentro(cId, sec);
+      }
       invalidarCatalogo();
       onSaved?.();
       onOpenChange(false);

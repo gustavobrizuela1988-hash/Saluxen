@@ -13,6 +13,7 @@ import PageHeader from "@/components/PageHeader";
 import { Select, TextInput } from "@/components/forms/FormField";
 import { DOC_TIPOS, ESTADOS_ORDEN, fmtFecha, parseDocumentos, waLink } from "@/lib/clinica";
 import DocumentoLink from "@/components/documentos/DocumentoLink";
+import AdjuntosClinicos from "@/components/AdjuntosClinicos";
 
 export const Route = createFileRoute("/_authed/ordenes")({ component: Ordenes });
 
@@ -50,7 +51,7 @@ function Ordenes() {
         // Ignorar si la imagen no es compatible con jsPDF
       }
     }
-    const tituloCentro = centro?.nombre || "MedicApp · Orden Médica";
+    const tituloCentro = centro?.nombre || "Saluxen · Orden Médica";
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
     doc.text(tituloCentro, 14, 18);
@@ -93,7 +94,7 @@ function Ordenes() {
     if (o.dias_reposo) bloque("Reposo médico:", `${o.dias_reposo} días`);
 
     try {
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://medicapp-353v.vercel.app";
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://Saluxen-353v.vercel.app";
       const qrUrl = `${origin}/verificar/${o.consulta_id || o.id}/recipe`;
       const qrImg = await QRCode.toDataURL(qrUrl, { width: 180, margin: 2, errorCorrectionLevel: "L" });
       doc.addImage(qrImg, "PNG", 162, 248, 32, 32);
@@ -242,6 +243,16 @@ function Ordenes() {
                     {o.paciente_alergias && (
                       <p className="mt-2 text-[11px] font-semibold text-destructive">⚠ Alergias: {o.paciente_alergias}</p>
                     )}
+                    <div className="mt-3 pt-3 border-t border-border/60">
+                      <AdjuntosClinicos
+                        compact
+                        ordenId={o.id}
+                        pacienteId={o.paciente_id}
+                        pacienteNombre={o.paciente_nombre}
+                        idConsulta={o.id_consulta}
+                        titulo="Paso 2 · Resultados vinculados a esta orden"
+                      />
+                    </div>
                   </div>
 
                   <div className="shrink-0 space-y-2 lg:w-[260px]">

@@ -149,7 +149,7 @@ function BandejaWhatsApp() {
                 action: "send_bridge",
                 bridgeUrl: cfg.bridge_url,
                 bridgeApiKey: cfg.bridge_key,
-                instanceName: cfg.instance_name || "medicapp",
+                instanceName: cfg.instance_name || "Saluxen",
                 to: activo.telefono,
                 message: contenido,
               }),

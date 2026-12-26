@@ -126,7 +126,7 @@ function ensureSeedData() {
               id: "local-admin",
               email: "admin@medicapp.local",
               password: "admin123",
-              full_name: "Propietario MedicApp",
+              full_name: "Propietario Saluxen",
               role: "admin",
               cargo: "Administrador",
               centro_id: "",
@@ -508,7 +508,7 @@ const entities = new Proxy(
 const DEFAULT_ADMIN = {
   id: "local-admin",
   email: "admin@medicapp.local",
-  full_name: "Propietario MedicApp",
+  full_name: "Propietario Saluxen",
   role: "admin",
   cargo: "Administrador",
   centro_id: "",
@@ -647,7 +647,7 @@ const auth = {
     window.location.href = url.href;
   },
   async loginWithProvider(_provider, returnTo = "/") {
-    await this.login({ email: "admin@medicapp.local", full_name: "Propietario MedicApp", quick: true });
+    await this.login({ email: "admin@medicapp.local", full_name: "Propietario Saluxen", quick: true });
     if (isBrowser) {
       window.location.href = returnTo || "/";
     }

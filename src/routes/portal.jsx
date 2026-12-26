@@ -53,7 +53,7 @@ function PortalPaciente() {
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
-    doc.text(`MedicApp · Orden Médica ${o.id_consulta || ""}`, 14, 20);
+    doc.text(`Saluxen · Orden Médica ${o.id_consulta || ""}`, 14, 20);
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     doc.text(`Paciente: ${paciente?.nombre_completo || ""} · C.I.: ${paciente?.cedula || ""}`, 14, 30);
@@ -82,7 +82,7 @@ function PortalPaciente() {
       <div className="mx-auto max-w-3xl space-y-5">
         <div className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> Portal del Paciente · MedicApp
+            <ShieldCheck className="h-3.5 w-3.5" /> Portal del Paciente · Saluxen
           </span>
           <h1 className="mt-2 font-heading text-2xl font-semibold">Consulta tus citas, récipes e informes</h1>
           <p className="text-[12.5px] text-muted-foreground">Ingresa tu número de cédula exactamente como fue registrado en el consultorio.</p>

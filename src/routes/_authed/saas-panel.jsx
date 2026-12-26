@@ -27,7 +27,7 @@ function SaasPanel() {
   return (
     <div>
       <PageHeader
-        eyebrow="Consola Ejecutiva SaaS · MedicApp"
+        eyebrow="Consola Ejecutiva SaaS · Saluxen"
         title="Panel SaaS"
         description="Métricas de captación de especialistas, MRR activo, demos agendadas y embudo comercial."
       />

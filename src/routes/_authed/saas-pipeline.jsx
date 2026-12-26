@@ -65,7 +65,7 @@ function SaasPipeline() {
   return (
     <div>
       <PageHeader
-        eyebrow="CRM Comercial SaaS · MedicApp"
+        eyebrow="CRM Comercial SaaS · Saluxen"
         title="Pipeline de Ventas Médico"
         description={`${filtrados.length} oportunidades · MRR potencial $${money(mrrTotal)}/mes`}
       >
