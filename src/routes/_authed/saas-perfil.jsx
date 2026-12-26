@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, CheckCircle2, HelpCircle, ImagePlus, Mail, ShieldCheck, Upload } from "lucide-react";
+import { Building2, CheckCircle2, HelpCircle, ImagePlus, KeyRound, Mail, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { PasswordInput } from "@/components/ui/password-input";
 const invalidarSaas = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("medicapp:saas-cambio"));
 };
@@ -95,6 +96,40 @@ function SaasPerfil() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState("");
   const [editandoPrivacidad, setEditandoPrivacidad] = useState(false);
+  const [ownerCreds, setOwnerCreds] = useState({ id: "local-admin", email: "admin@saluxen.com", password: "", confirmar: "" });
+  const [guardandoCreds, setGuardandoCreds] = useState(false);
+
+  useEffect(() => {
+    base44.auth.me().then((me) => {
+      if (me?.id) setOwnerCreds((c) => ({ ...c, id: me.id, email: me.email || "admin@saluxen.com" }));
+    }).catch(() => {});
+  }, []);
+
+  const guardarCredencialesPropietario = async (e) => {
+    e.preventDefault();
+    const email = String(ownerCreds.email || "").trim().toLowerCase();
+    if (!email) {
+      toast.error("Indica un correo o usuario válido.");
+      return;
+    }
+    if (ownerCreds.password && ownerCreds.password !== ownerCreds.confirmar) {
+      toast.error("Las contraseñas no coinciden.");
+      return;
+    }
+    setGuardandoCreds(true);
+    try {
+      const payload = { email };
+      if (ownerCreds.password.trim()) payload.password = ownerCreds.password.trim();
+      await base44.entities.User.update(ownerCreds.id || "local-admin", payload);
+      await base44.auth.updateMe(payload).catch(() => {});
+      setOwnerCreds((c) => ({ ...c, email, password: "", confirmar: "" }));
+      toast.success("Usuario y contraseña de propietario actualizados.");
+    } catch (err) {
+      toast.error(err?.message || "No se pudieron actualizar las credenciales.");
+    } finally {
+      setGuardandoCreds(false);
+    }
+  };
 
   useEffect(() => {
     base44.entities.ConfiguracionSaas.list({ limit: 1 })
@@ -396,6 +431,48 @@ function SaasPerfil() {
           </section>
         </div>
       </div>
+
+      {/* Credenciales del propietario */}
+      <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2.5 border-b border-border pb-3">
+          <KeyRound className="h-5 w-5 text-blue-600" />
+          <div>
+            <h2 className="text-[15px] font-semibold">Acceso del Propietario (Usuario y Contraseña)</h2>
+            <p className="text-[12px] text-muted-foreground">
+              Cambia tu correo/usuario de propietario (ej. admin@saluxen.com) y tu contraseña cuando lo necesites.
+            </p>
+          </div>
+        </div>
+        <form onSubmit={guardarCredencialesPropietario} className="grid gap-4 sm:grid-cols-3 items-end">
+          <Field label="Correo / Usuario propietario">
+            <TextInput
+              value={ownerCreds.email}
+              onChange={(e) => setOwnerCreds((c) => ({ ...c, email: e.target.value }))}
+              placeholder="admin@saluxen.com"
+            />
+          </Field>
+          <Field label="Nueva contraseña (opcional)">
+            <PasswordInput
+              value={ownerCreds.password}
+              onChange={(e) => setOwnerCreds((c) => ({ ...c, password: e.target.value }))}
+              placeholder="Dejar vacío para mantener la actual"
+            />
+          </Field>
+          <Field label="Confirmar nueva contraseña">
+            <PasswordInput
+              value={ownerCreds.confirmar}
+              onChange={(e) => setOwnerCreds((c) => ({ ...c, confirmar: e.target.value }))}
+              placeholder="Repite la nueva contraseña"
+            />
+          </Field>
+          <div className="sm:col-span-3 flex justify-end">
+            <Button type="submit" disabled={guardandoCreds} className="bg-blue-600 text-white hover:bg-blue-700">
+              <CheckCircle2 className="h-4 w-4" />
+              {guardandoCreds ? "Actualizando…" : "Actualizar acceso de propietario"}
+            </Button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

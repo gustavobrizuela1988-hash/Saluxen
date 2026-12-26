@@ -120,11 +120,20 @@ function ensureSeedData() {
     const existingUsers = readStore("User");
     if (existingUsers.length === 0 || !existingUsers.some((u) => u.email === "clinica@demo.com")) {
       const baseUsers = existingUsers.length
-        ? existingUsers.map((u) => (u.email === "admin@medicapp.local" && !u.password ? { ...u, password: "admin123" } : u))
+        ? existingUsers.map((u) => {
+            if (u.email === "admin@medicapp.local" || u.id === "local-admin") {
+              return {
+                ...u,
+                email: u.email === "admin@medicapp.local" ? "admin@saluxen.com" : u.email,
+                password: u.password || "admin123",
+              };
+            }
+            return u;
+          })
         : [
             {
               id: "local-admin",
-              email: "admin@medicapp.local",
+              email: "admin@saluxen.com",
               password: "admin123",
               full_name: "Propietario Saluxen",
               role: "admin",
@@ -507,7 +516,7 @@ const entities = new Proxy(
 
 const DEFAULT_ADMIN = {
   id: "local-admin",
-  email: "admin@medicapp.local",
+  email: "admin@saluxen.com",
   full_name: "Propietario Saluxen",
   role: "admin",
   cargo: "Administrador",
@@ -647,7 +656,7 @@ const auth = {
     window.location.href = url.href;
   },
   async loginWithProvider(_provider, returnTo = "/") {
-    await this.login({ email: "admin@medicapp.local", full_name: "Propietario Saluxen", quick: true });
+    await this.login({ email: "admin@saluxen.com", full_name: "Propietario Saluxen", quick: true });
     if (isBrowser) {
       window.location.href = returnTo || "/";
     }

@@ -116,7 +116,7 @@ async function ensureSchemaAndSeed(p) {
         "local-admin",
         {
           id: "local-admin",
-          email: "admin@medicapp.local",
+          email: "admin@saluxen.com",
           password: "admin123",
           full_name: "Propietario Saluxen",
           role: "admin",
@@ -241,6 +241,11 @@ async function ensureSchemaAndSeed(p) {
       );
     }
   }
+  await p.query(
+    `UPDATE medicapp_records
+     SET data = jsonb_set(data, '{email}', '"admin@saluxen.com"'::jsonb), updated_date = NOW()
+     WHERE entity = 'User' AND id = 'local-admin' AND data->>'email' = 'admin@medicapp.local'`
+  );
   initialized = true;
 }
 
