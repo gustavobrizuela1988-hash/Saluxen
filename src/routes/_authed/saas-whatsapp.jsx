@@ -91,8 +91,8 @@ function SaasWhatsapp() {
     }
   };
 
-  const enviarPrueba = async (e) => {
-    e.preventDefault();
+  const enviarPrueba = async (e, usarPlantilla = false) => {
+    e?.preventDefault();
     if (bridgeUrl.trim()) {
       setEnviando(true);
       try {
@@ -133,6 +133,7 @@ function SaasWhatsapp() {
           accessToken: token.trim(),
           to: testTo,
           message: testMsg,
+          ...(usarPlantilla ? { templateName: "hello_world", languageCode: "en_US" } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -290,9 +291,18 @@ function SaasWhatsapp() {
             <Field label="Mensaje de prueba">
               <TextInput value={testMsg} onChange={(e) => setTestMsg(e.target.value)} required />
             </Field>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <Button type="submit" disabled={enviando}>
-                <Send className="h-3.5 w-3.5" /> {enviando ? "Enviando…" : "Enviar vía API"}
+                <Send className="h-3.5 w-3.5" /> {enviando ? "Enviando…" : "Enviar texto"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={enviando}
+                onClick={() => enviarPrueba(null, true)}
+                title="En Meta Cloud API el primer mensaje a un número requiere plantilla aprobada"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-teal-600" /> Plantilla hello_world
               </Button>
               <a
                 href={waDirectoHref}
@@ -300,7 +310,7 @@ function SaasWhatsapp() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-500/20"
               >
-                <ExternalLink className="h-3.5 w-3.5" /> Enviar por WhatsApp Web
+                <ExternalLink className="h-3.5 w-3.5" /> WhatsApp Web
               </a>
             </div>
             <div className="rounded-xl border border-border bg-secondary/40 p-3 text-[11px] text-muted-foreground space-y-1">

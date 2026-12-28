@@ -34,7 +34,7 @@ export function abrirWhatsAppWeb(telefono, mensaje) {
   return true;
 }
 
-export async function enviarWhatsAppReal({ telefono, mensaje, forzarWeb = false }) {
+export async function enviarWhatsAppReal({ telefono, mensaje, forzarWeb = false, templateName = "", languageCode = "en_US" }) {
   const cleanTo = limpiarTelefonoWa(telefono);
   if (!cleanTo) {
     toast.error("El contacto no tiene un número válido.");
@@ -88,6 +88,7 @@ export async function enviarWhatsAppReal({ telefono, mensaje, forzarWeb = false 
           accessToken: cfg.token,
           to: cleanTo,
           message: mensaje,
+          ...(templateName ? { templateName, languageCode } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

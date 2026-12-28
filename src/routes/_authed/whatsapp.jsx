@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  AlertTriangle, Calendar, CheckCheck, FileText, Paperclip, QrCode,
+  AlertTriangle, Calendar, CheckCheck, ExternalLink, FileText, Paperclip, QrCode,
   Search, Send, Sparkles, StickyNote, UserRound, Wifi, WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -172,16 +172,26 @@ function BandejaWhatsApp() {
         title="Bandeja de Entrada de WhatsApp"
         description="Atiende a pacientes y representantes directamente desde tu CRM sin usar el teléfono físico."
       >
-        <Link
-          to="/saas-whatsapp"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-semibold",
-            conectado ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-amber-500/30 bg-amber-500/10 text-amber-800"
-          )}
-        >
-          {conectado ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-          {conectado ? `Conectado (${modoWa})` : "Modo WhatsApp Web (directo)"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://web.whatsapp.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[12px] font-semibold text-foreground hover:bg-secondary"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-emerald-600" /> Abrir WhatsApp Web
+          </a>
+          <Link
+            to="/saas-whatsapp"
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-semibold",
+              conectado ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-amber-500/30 bg-amber-500/10 text-amber-800"
+            )}
+          >
+            {conectado ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+            {conectado ? `Conectado (${modoWa})` : "Modo WhatsApp Web (directo)"}
+          </Link>
+        </div>
       </PageHeader>
 
       <div className="grid gap-3 lg:grid-cols-[310px_1fr_300px]">
@@ -264,9 +274,25 @@ function BandejaWhatsApp() {
               </div>
 
               {activo.ventana_24h_expirada && (
-                <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11.5px] font-medium text-amber-800">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  Han pasado más de 24h sin respuesta del paciente. Usa una plantilla rápida para reactivar.
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11.5px] font-medium text-amber-800">
+                  <span className="flex items-center gap-2">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Han pasado más de 24h sin respuesta del paciente. Usa plantilla Meta o WhatsApp Web para reactivar.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      enviarWhatsAppReal({
+                        telefono: activo.telefono,
+                        mensaje: "Plantilla Meta: hello_world",
+                        templateName: "hello_world",
+                        languageCode: "en_US",
+                      })
+                    }
+                    className="rounded-md border border-amber-600/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-50"
+                  >
+                    Enviar plantilla Meta (hello_world)
+                  </button>
                 </div>
               )}
 
