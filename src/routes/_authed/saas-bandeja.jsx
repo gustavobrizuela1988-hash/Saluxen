@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { enviarWhatsAppReal } from "@/lib/whatsappSend";
 import PageHeader from "@/components/PageHeader";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { asegurarLeadsSaaS, COLUMNAS_PIPELINE, PLANTILLAS_VENTAS } from "@/lib/saasData";
@@ -64,58 +65,27 @@ function SaasBandeja() {
     toast.success("Conversaciones marcadas como leídas.");
   };
 
-  const enviarMensaje = async (e) => {
-    e.preventDefault();
+  const enviarMensaje = async (e, forzarWeb = false) => {
+    e?.preventDefault();
     if (!activo || !texto.trim()) return;
+    const contenido = texto.trim();
     const nuevoMsg = {
       id: `msg_${Date.now()}`,
       tipo: modoNota ? "nota" : "saliente",
       autor: modoNota ? "Nota interna" : "Gustavo Brizuela",
-      texto: texto.trim(),
+      texto: contenido,
       hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
     const mensajes = [...(activo.mensajes || []), nuevoMsg];
     const patch = {
       mensajes,
       no_leido: false,
-      ...(modoNota ? {} : { ultimo_mensaje: texto.trim(), ultimo_mensaje_hora: "Ahora", pendiente_respuesta: false }),
+      ...(modoNota ? {} : { ultimo_mensaje: contenido, ultimo_mensaje_hora: "Ahora", pendiente_respuesta: false }),
     };
     await base44.entities.LeadMedico.update(activo.id, patch);
     setLeads((prev) => prev.map((l) => (l.id === activo.id ? { ...l, ...patch } : l)));
     if (!modoNota && activo.telefono) {
-      base44.entities.ConfiguracionWhatsApp.list({ limit: 1 })
-        .then(async (p) => {
-          const cfg = (p?.items || [])[0];
-          if (cfg?.bridge_url) {
-            await fetch("/api/whatsapp", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "send_bridge",
-                bridgeUrl: cfg.bridge_url,
-                bridgeApiKey: cfg.bridge_key,
-                instanceName: cfg.instance_name || "Saluxen",
-                to: activo.telefono,
-                message: texto.trim(),
-              }),
-            });
-          } else if (cfg?.phone_id && cfg?.token && String(cfg.token).startsWith("EAA")) {
-            await fetch("/api/whatsapp", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                phoneNumberId: cfg.phone_id,
-                accessToken: cfg.token,
-                to: activo.telefono,
-                message: texto.trim(),
-              }),
-            });
-          } else {
-            const num = String(activo.telefono).replace(/[^\d]/g, "");
-            if (num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto.trim())}`, "_blank", "noopener,noreferrer");
-          }
-        })
-        .catch(() => {});
+      await enviarWhatsAppReal({ telefono: activo.telefono, mensaje: contenido, forzarWeb });
     }
     setTexto("");
     setModoNota(false);
@@ -338,7 +308,18 @@ function SaasBandeja() {
                     onChange={(e) => setTexto(e.target.value)}
                     placeholder={modoNota ? "Escribir nota interna (solo equipo)…" : "Responder por WhatsApp / CRM…"}
                   />
-                  <Button type="submit">
+                  {!modoNota && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => enviarMensaje(null, true)}
+                      title="Abrir y enviar directamente por WhatsApp Web"
+                      className="shrink-0 text-[11px]"
+                    >
+                      WA Web
+                    </Button>
+                  )}
+                  <Button type="submit" title="Enviar vía API (con respaldo WA Web)">
                     <Send className="h-3.5 w-3.5" />
                   </Button>
                 </form>

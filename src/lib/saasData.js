@@ -246,6 +246,21 @@ const SEED_LEADS = [
 export async function asegurarLeadsSaaS() {
   const page = await base44.entities.LeadMedico.list({ limit: 200 });
   const items = page?.items || [];
-  if (items.length > 0) return items;
+  if (items.length > 0) {
+    // Migrar menciones antiguas de MedicApp a Saluxen en leads guardados
+    return Promise.all(
+      items.map(async (lead) => {
+        const txt = JSON.stringify(lead);
+        if (!/medicapp/i.test(txt)) return lead;
+        const mensajes = (lead.mensajes || []).map((m) => ({
+          ...m,
+          texto: String(m.texto || "").replace(/MedicApp/gi, "Saluxen"),
+        }));
+        const ultimo_mensaje = String(lead.ultimo_mensaje || "").replace(/MedicApp/gi, "Saluxen");
+        await base44.entities.LeadMedico.update(lead.id, { mensajes, ultimo_mensaje }).catch(() => {});
+        return { ...lead, mensajes, ultimo_mensaje };
+      })
+    );
+  }
   return base44.entities.LeadMedico.bulkCreate(SEED_LEADS);
 }

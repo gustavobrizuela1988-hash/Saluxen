@@ -303,6 +303,11 @@ function SaasWhatsapp() {
                 <ExternalLink className="h-3.5 w-3.5" /> Enviar por WhatsApp Web
               </a>
             </div>
+            <div className="rounded-xl border border-border bg-secondary/40 p-3 text-[11px] text-muted-foreground space-y-1">
+              <p className="font-semibold text-foreground">Webhook para recibir mensajes en vivo (Meta Developers → Webhook):</p>
+              <p>URL de devolución: <code className="font-mono text-foreground">https://saluxen-crm.vercel.app/api/whatsapp-webhook</code></p>
+              <p>Token de verificación: <code className="font-mono text-foreground">saluxen_webhook_2026</code></p>
+            </div>
           </form>
         </div>
       </div>

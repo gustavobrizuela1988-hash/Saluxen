@@ -7,6 +7,7 @@ import {
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
+import { enviarWhatsAppReal, obtenerEstadoWhatsApp } from "@/lib/whatsappSend";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import PageHeader from "@/components/PageHeader";
 import { Button, Select, TextInput } from "@/components/forms/FormField";
@@ -81,8 +82,16 @@ function BandejaWhatsApp() {
   const [tabCentro, setTabCentro] = useState("conversacion");
   const [modoNota, setModoNota] = useState(false);
   const [texto, setTexto] = useState("");
-  const [conectado, setConectado] = useState(true);
+  const [conectado, setConectado] = useState(false);
+  const [modoWa, setModoWa] = useState("WhatsApp Web");
   const fileRef = useRef(null);
+
+  useEffect(() => {
+    obtenerEstadoWhatsApp().then((st) => {
+      setConectado(st.conectado);
+      setModoWa(st.modo);
+    });
+  }, []);
 
   const cargar = async () => {
     const f = await filtroCentro();
@@ -118,7 +127,7 @@ function BandejaWhatsApp() {
 
   const activo = chats.find((c) => c.id === activoId) || filtrados[0] || null;
 
-  const enviar = async (e, adjuntoNombre = "") => {
+  const enviar = async (e, adjuntoNombre = "", forzarWeb = false) => {
     e?.preventDefault();
     const contenido = adjuntoNombre ? `📎 Archivo adjunto: ${adjuntoNombre}` : texto.trim();
     if (!activo || !contenido) return;
@@ -138,39 +147,7 @@ function BandejaWhatsApp() {
     await base44.entities.ChatClinica.update(activo.id, patch);
     setChats((prev) => prev.map((c) => (c.id === activo.id ? { ...c, ...patch } : c)));
     if (!modoNota && activo.telefono) {
-      base44.entities.ConfiguracionWhatsApp.list({ limit: 1 })
-        .then(async (p) => {
-          const cfg = (p?.items || [])[0];
-          if (cfg?.bridge_url) {
-            await fetch("/api/whatsapp", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "send_bridge",
-                bridgeUrl: cfg.bridge_url,
-                bridgeApiKey: cfg.bridge_key,
-                instanceName: cfg.instance_name || "Saluxen",
-                to: activo.telefono,
-                message: contenido,
-              }),
-            });
-          } else if (cfg?.phone_id && cfg?.token && String(cfg.token).startsWith("EAA")) {
-            await fetch("/api/whatsapp", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                phoneNumberId: cfg.phone_id,
-                accessToken: cfg.token,
-                to: activo.telefono,
-                message: contenido,
-              }),
-            });
-          } else {
-            const num = String(activo.telefono).replace(/[^\d]/g, "");
-            if (num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(contenido)}`, "_blank", "noopener,noreferrer");
-          }
-        })
-        .catch(() => {});
+      await enviarWhatsAppReal({ telefono: activo.telefono, mensaje: contenido, forzarWeb });
     }
     if (!adjuntoNombre) setTexto("");
     setModoNota(false);
@@ -195,17 +172,16 @@ function BandejaWhatsApp() {
         title="Bandeja de Entrada de WhatsApp"
         description="Atiende a pacientes y representantes directamente desde tu CRM sin usar el teléfono físico."
       >
-        <button
-          type="button"
-          onClick={() => setConectado((v) => !v)}
+        <Link
+          to="/saas-whatsapp"
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-semibold",
-            conectado ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-destructive/30 bg-destructive/10 text-destructive"
+            conectado ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-amber-500/30 bg-amber-500/10 text-amber-800"
           )}
         >
           {conectado ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-          {conectado ? "WhatsApp Conectado" : "Desconectado · Reconectar QR"}
-        </button>
+          {conectado ? `Conectado (${modoWa})` : "Modo WhatsApp Web (directo)"}
+        </Link>
       </PageHeader>
 
       <div className="grid gap-3 lg:grid-cols-[310px_1fr_300px]">
@@ -364,7 +340,18 @@ function BandejaWhatsApp() {
                     onChange={(e) => setTexto(e.target.value)}
                     placeholder={modoNota ? "Nota interna (solo clínica)…" : "Escribe un mensaje al paciente…"}
                   />
-                  <Button type="submit">
+                  {!modoNota && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => enviar(null, "", true)}
+                      title="Abrir y enviar directamente por WhatsApp Web"
+                      className="shrink-0 text-[11px]"
+                    >
+                      WA Web
+                    </Button>
+                  )}
+                  <Button type="submit" title="Enviar vía API (con respaldo WA Web)">
                     <Send className="h-3.5 w-3.5" />
                   </Button>
                 </form>
