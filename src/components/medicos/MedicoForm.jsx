@@ -16,11 +16,13 @@ const VACIO = {
   consultorio_sede: "",
   horario: "",
   tarifa_consulta: "",
+  max_pacientes_dia: "15",
+  google_calendar_email: "",
   telefono: "",
   correo: "",
 };
 
-const BLOQUE_VACIO = { dia: "Lunes", inicio: "08:00", fin: "12:00", intervalo: 30 };
+const BLOQUE_VACIO = { dia: "Lunes", inicio: "08:00", fin: "13:00", intervalo: 30 };
 
 export default function MedicoForm({ open, onOpenChange, medico, especialidades, onSaved }) {
   const [form, setForm] = useState(VACIO);
@@ -68,6 +70,8 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
         horarios_atencion: horarios,
         horario: resumenHorarios(horarios) || form.horario,
         tarifa_consulta: Number(form.tarifa_consulta || 0),
+        max_pacientes_dia: Math.max(0, Number(form.max_pacientes_dia || 0)),
+        google_calendar_email: form.google_calendar_email || "",
         telefono: form.telefono,
         correo: form.correo,
         activo: true,
@@ -127,6 +131,12 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
             </Field>
             <Field label="Correo">
               <TextInput type="email" value={form.correo} onChange={set("correo")} />
+            </Field>
+            <Field label="Máx. pacientes por día" hint="Al llenarse, el portal ofrece los días siguientes.">
+              <TextInput type="number" min="0" value={form.max_pacientes_dia} onChange={set("max_pacientes_dia")} placeholder="15" />
+            </Field>
+            <Field label="Correo Google Calendar (opcional)">
+              <TextInput type="email" value={form.google_calendar_email} onChange={set("google_calendar_email")} placeholder="doctor@gmail.com" />
             </Field>
           </div>
 

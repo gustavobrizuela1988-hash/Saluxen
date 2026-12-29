@@ -25,7 +25,6 @@ const GRUPOS = [
       { to: "/consultas", label: "Consultas", icon: Stethoscope, feature: "consultas" },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, feature: "agenda" },
       { to: "/whatsapp", label: "Bandeja WhatsApp", icon: MessageCircle },
-      { to: "/recordatorios", label: "Recordatorios", icon: BellRing, feature: "recordatorios" },
       { to: "/seguimiento", label: "Seguimiento y recuperación", icon: HeartPulse },
       { to: "/ordenes", label: "Órdenes y farmacia", icon: ClipboardList, feature: "ordenes" },
       { to: "/tratamientos", label: "Tratamientos", icon: Receipt, feature: "tratamientos" },

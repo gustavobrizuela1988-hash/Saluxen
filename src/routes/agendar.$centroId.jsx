@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { toISODate } from "@/lib/clinica";
-import { fechasDisponiblesMedico, horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
+import { fechasDisponiblesMedico, formatearHora12, horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
 
 export const Route = createFileRoute("/agendar/$centroId")({
   ssr: false,
@@ -75,7 +75,10 @@ function AgendarPublico() {
   }, [medicos, form.especialidad]);
 
   const medicoSeleccionado = medicos.find((m) => m.id === form.medico_id) || null;
-  const fechasDisp = useMemo(() => fechasDisponiblesMedico(medicoSeleccionado, 30), [medicoSeleccionado]);
+  const fechasDisp = useMemo(
+    () => fechasDisponiblesMedico(medicoSeleccionado, 45, citasExistentes),
+    [medicoSeleccionado, citasExistentes]
+  );
 
   useEffect(() => {
     if (fechasDisp.length > 0 && !fechasDisp.some((f) => f.iso === form.fecha_cita)) {
@@ -83,7 +86,7 @@ function AgendarPublico() {
     }
   }, [fechasDisp]);
 
-  const { atiendeHoy, horas, diasAtencion } = useMemo(
+  const { atiendeHoy, horas, diasAtencion, rangoDia } = useMemo(
     () => horasDisponiblesMedico(medicoSeleccionado, form.fecha_cita, citasExistentes),
     [medicoSeleccionado, form.fecha_cita, citasExistentes]
   );
@@ -213,15 +216,20 @@ function AgendarPublico() {
                 <Select value={form.fecha_cita} onChange={set("fecha_cita")} required>
                   {fechasDisp.map((f) => (
                     <option key={f.iso} value={f.iso}>
-                      {f.label} ({f.iso})
+                      {f.label} · {f.rango}
+                      {f.cuposRestantes !== null ? ` (${f.cuposRestantes} cupos)` : ""}
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Horario de atención">
+              <Field label={`Horario de atención${rangoDia ? ` (${rangoDia})` : ""}`}>
                 {atiendeHoy && horas.length > 0 ? (
                   <Select value={form.hora_cita} onChange={set("hora_cita")}>
-                    {horas.map((h) => <option key={h} value={h}>{h}</option>)}
+                    {horas.map((h) => (
+                      <option key={h} value={h}>
+                        {formatearHora12(h)}
+                      </option>
+                    ))}
                   </Select>
                 ) : (
                   <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">

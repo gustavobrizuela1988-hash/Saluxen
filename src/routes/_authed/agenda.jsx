@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, ExternalLink, Link2, MessageCircle, Plus, QrCode, AlertTriangle } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Link2, MessageCircle, Plus, QrCode, AlertTriangle, CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { centroIdActual, filtroCentro } from "@/lib/centroActual";
+import { googleCalendarUrl, procesarRecordatoriosAutomaticos } from "@/lib/recordatoriosAuto";
 import { QrLocal } from "@/components/ui/qr-local";
 import PageHeader from "@/components/PageHeader";
 import CitaForm from "@/components/agenda/CitaForm";
@@ -64,6 +65,12 @@ function Agenda() {
       setConfig(c);
     });
   }, []);
+
+  useEffect(() => {
+    if (citasWeb.length > 0 && config) {
+      procesarRecordatoriosAutomaticos(citasWeb, config, medicos);
+    }
+  }, [citasWeb.length, config]);
 
   const moverDia = (delta) => {
     const d = new Date(fecha);
@@ -139,12 +146,12 @@ function Agenda() {
             <QrCode className="h-3.5 w-3.5 text-primary" /> {mostrarQrCitas ? "Ocultar QR" : "Ver QR 24/7"}
           </button>
           <a
-            href={agendarPath}
+            href="https://calendar.google.com/calendar/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-semibold text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold hover:bg-secondary"
           >
-            <ExternalLink className="h-3.5 w-3.5" /> Probar como paciente
+            <CalendarPlus className="h-3.5 w-3.5 text-blue-600" /> Google Calendar
           </a>
         </div>
         {mostrarQrCitas && (
@@ -266,6 +273,15 @@ function Agenda() {
                   <Button variant="outline" onClick={() => enviarWhatsApp(c)} disabled={!c.paciente_telefono}>
                     <MessageCircle className="h-3.5 w-3.5" /> {c.recordatorio_enviado ? "Reenviar" : "Enviar WhatsApp"}
                   </Button>
+                  <a
+                    href={googleCalendarUrl(c, config?.nombre || "Saluxen")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Agregar cita a Google Calendar"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-2 text-[11.5px] font-semibold hover:bg-secondary"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5 text-blue-600" /> G-Cal
+                  </a>
                   <Link
                     to="/consultas/nueva"
                     search={{ paciente: c.paciente_id }}

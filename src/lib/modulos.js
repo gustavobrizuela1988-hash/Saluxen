@@ -22,6 +22,7 @@ export const FEATURES = {
   equipo: "Equipo y accesos",
   reportes: "Reportes de producción",
   finanzas: "Ingresos y egresos",
+  materiales: "Materiales quirúrgicos e insumos",
   ajustes: "Ajustes del centro",
 };
 
@@ -46,7 +47,7 @@ export const MODULOS = {
     resumen: "Varios médicos y especialidades, farmacia, inventario, presupuestos, HCM y comisiones.",
     features: [
       "panel", "pacientes", "consultas", "agenda", "recordatorios",
-      "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "finanzas", "ajustes",
+      "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "finanzas", "materiales", "ajustes",
     ],
   },
   hospital: {
@@ -59,7 +60,7 @@ export const MODULOS = {
     resumen: "Todo lo de Clínica Integral más reportes de producción, multiárea y tablero directivo.",
     features: [
       "panel", "pacientes", "consultas", "agenda", "recordatorios",
-      "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "reportes", "finanzas", "ajustes",
+      "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "reportes", "finanzas", "materiales", "ajustes",
     ],
   },
 };

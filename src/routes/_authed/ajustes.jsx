@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { catalogo, invalidarCatalogo } from "@/lib/catalogo";
 import PageHeader from "@/components/PageHeader";
 import IdentidadMarca from "@/components/ajustes/IdentidadMarca";
+import MaterialesQuirurgicosSection from "@/components/ajustes/MaterialesQuirurgicosSection";
 import RespaldoDatos from "@/components/ajustes/RespaldoDatos";
 import { Button, Field, TextArea, TextInput } from "@/components/forms/FormField";
 import { PLANTILLA_WHATSAPP_DEFAULT, renderPlantilla } from "@/lib/clinica";
@@ -46,7 +47,12 @@ function Ajustes() {
   const [mensaje, setMensaje] = useState("");
   const fileRef = useRef(null);
   const { user, refresh } = useAuth();
-  const { esPropietario, enCentro } = useCentroActivo();
+  const { esPropietario, enCentro, features } = useCentroActivo();
+  const puedeVerMateriales =
+    esPropietario ||
+    user?.cargo === "Administrador" ||
+    (Array.isArray(user?.permisos) && user.permisos.includes("materiales")) ||
+    (user?.cargo === "Administrador" && features?.includes("materiales"));
   const [claveOpen, setClaveOpen] = useState(false);
   const [nombrePerfil, setNombrePerfil] = useState("");
   const [mppsPerfil, setMppsPerfil] = useState("");
@@ -337,6 +343,8 @@ function Ajustes() {
         )}
 
         <CambiarClaveDialog open={claveOpen} onOpenChange={setClaveOpen} targetUser={user} isSelf />
+
+        {puedeVerMateriales && <MaterialesQuirurgicosSection />}
 
         <section className="surface p-5">
           <h2 className="mb-2 flex items-center gap-2 text-[14px] font-semibold">

@@ -84,6 +84,9 @@ function BandejaWhatsApp() {
   const [texto, setTexto] = useState("");
   const [conectado, setConectado] = useState(false);
   const [modoWa, setModoWa] = useState("WhatsApp Web");
+  const [pacientes, setPacientes] = useState([]);
+  const [consultasPac, setConsultasPac] = useState([]);
+  const [ordenesPac, setOrdenesPac] = useState([]);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -92,6 +95,14 @@ function BandejaWhatsApp() {
       setModoWa(st.modo);
     });
   }, []);
+
+  useEffect(() => {
+    filtroCentro().then((f) =>
+      base44.entities.Paciente.filter(f, { sort: "nombre_completo", limit: 200 })
+        .then((p) => setPacientes(p?.items || []))
+        .catch(() => {})
+    );
+  }, [centro?.id]);
 
   const cargar = async () => {
     const f = await filtroCentro();
@@ -126,6 +137,55 @@ function BandejaWhatsApp() {
   }, [chats, filtro, asignado, q]);
 
   const activo = chats.find((c) => c.id === activoId) || filtrados[0] || null;
+
+  const pacienteVinculado = useMemo(() => {
+    if (!activo || pacientes.length === 0) return null;
+    if (activo.paciente_id) {
+      const exacto = pacientes.find((p) => p.id === activo.paciente_id);
+      if (exacto) return exacto;
+    }
+    const telChat = String(activo.telefono || "").replace(/[^\d]/g, "").slice(-9);
+    if (telChat) {
+      const porTel = pacientes.find((p) => String(p.telefono || "").replace(/[^\d]/g, "").endsWith(telChat));
+      if (porTel) return porTel;
+    }
+    const nomChat = String(activo.paciente_nombre || "").toLowerCase();
+    return pacientes.find((p) => nomChat.includes(String(p.nombre_completo || "").toLowerCase())) || null;
+  }, [activo, pacientes]);
+
+  useEffect(() => {
+    if (!pacienteVinculado?.id) {
+      setConsultasPac([]);
+      setOrdenesPac([]);
+      return;
+    }
+    Promise.all([
+      base44.entities.Consulta.filter({ paciente_id: pacienteVinculado.id }, { sort: "-fecha_consulta", limit: 5 }),
+      base44.entities.Orden.filter({ paciente_id: pacienteVinculado.id }, { sort: "-fecha_consulta", limit: 5 }),
+    ])
+      .then(([c, o]) => {
+        setConsultasPac(c?.items || []);
+        setOrdenesPac(o?.items || []);
+      })
+      .catch(() => {});
+  }, [pacienteVinculado?.id]);
+
+  const vincularPaciente = async (pacId) => {
+    if (!activo) return;
+    const pac = pacientes.find((p) => p.id === pacId);
+    await base44.entities.ChatClinica.update(activo.id, {
+      paciente_id: pacId || "",
+      ...(pac?.alergias_criticas ? { alergias: pac.alergias_criticas } : {}),
+    });
+    setChats((prev) => prev.map((c) => (c.id === activo.id ? { ...c, paciente_id: pacId || "" } : c)));
+    toast.success(pac ? `Chat vinculado a ${pac.nombre_completo}.` : "Vínculo removido.");
+  };
+
+  const enviarDocumentoAlChat = (c, tipo = "recipe") => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://saluxen-crm.vercel.app";
+    const link = `${origin}/verificar/${c.id}/${tipo}`;
+    setTexto(`Hola ${pacienteVinculado?.nombre_completo || activo?.paciente_nombre || ""}, aquí tiene su documento clínico (${c.id_consulta || ""}) para descargar en PDF:\n${link}`);
+  };
 
   const enviar = async (e, adjuntoNombre = "", forzarWeb = false) => {
     e?.preventDefault();
@@ -417,10 +477,59 @@ function BandejaWhatsApp() {
                 <p>Responsable chat: <strong>{activo.asignado_a || "Sin asignar"}</strong></p>
               </div>
 
+              <div className="rounded-xl border border-border bg-secondary/40 p-3 text-[11.5px] space-y-2">
+                <p className="font-semibold text-foreground">Historial Clínico Vinculado</p>
+                <Select
+                  className="h-8 text-[11px] bg-card"
+                  value={pacienteVinculado?.id || ""}
+                  onChange={(e) => vincularPaciente(e.target.value)}
+                >
+                  <option value="">Vincular paciente del expediente…</option>
+                  {pacientes.map((p) => (
+                    <option key={p.id} value={p.id}>{p.nombre_completo} ({p.cedula})</option>
+                  ))}
+                </Select>
+                {pacienteVinculado ? (
+                  <div className="space-y-1.5 text-[11px]">
+                    <p className="text-emerald-700 font-medium">
+                      ✓ {pacienteVinculado.nombre_completo} · {pacienteVinculado.cedula}
+                    </p>
+                    {consultasPac.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="font-semibold text-muted-foreground">Últimas consultas / enviar PDF:</p>
+                        {consultasPac.slice(0, 3).map((c) => (
+                          <div key={c.id} className="flex items-center justify-between gap-1 rounded-lg bg-card px-2 py-1 border border-border">
+                            <span className="truncate">{c.id_consulta} · {c.diagnostico_descripcion || c.especialidad}</span>
+                            <button
+                              type="button"
+                              onClick={() => enviarDocumentoAlChat(c, "recipe")}
+                              className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                            >
+                              Enviar PDF
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {ordenesPac.length > 0 && (
+                      <p className="text-muted-foreground">
+                        Órdenes recientes: <strong>{ordenesPac.length}</strong> ({ordenesPac[0]?.estado || "Pendiente"})
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">Selecciona un paciente para ver sus consultas y enviar documentos.</p>
+                )}
+              </div>
+
               <div className="space-y-1.5 pt-1">
                 <p className="field-label">Accesos directos</p>
-                <Link to="/pacientes" className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[12px] font-semibold hover:bg-secondary">
-                  <UserRound className="h-3.5 w-3.5 text-primary" /> Ver expediente
+                <Link
+                  to={pacienteVinculado ? "/pacientes/$pacienteId" : "/pacientes"}
+                  params={pacienteVinculado ? { pacienteId: pacienteVinculado.id } : undefined}
+                  className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[12px] font-semibold hover:bg-secondary"
+                >
+                  <UserRound className="h-3.5 w-3.5 text-primary" /> {pacienteVinculado ? "Abrir expediente del paciente" : "Ver expediente"}
                 </Link>
                 <Link to="/agenda" className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[12px] font-semibold hover:bg-secondary">
                   <Calendar className="h-3.5 w-3.5 text-primary" /> Agendar / Reprogramar cita

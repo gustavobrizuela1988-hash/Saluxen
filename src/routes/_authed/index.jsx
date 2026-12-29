@@ -82,11 +82,11 @@ function PanelEjecutivo() {
 
       return {
         kpis: [
-          { label: "Pacientes activos", value: String(pacientes ?? 0), hint: "Directorio clínico", tone: "teal" },
-          { label: "Consultas del mes", value: String(consultasMes ?? 0), hint: "Mes en curso", tone: "teal" },
-          { label: "Citas de hoy", value: String(citasHoyCount ?? 0), hint: "Agenda del día", tone: "gold" },
-          { label: "Presupuestos aprobados", value: String(aprobados ?? 0), hint: "Aprobados y en ejecución", tone: "gold" },
-          { label: "Alergias críticas", value: String(alergias ?? 0), hint: "Requieren alerta", tone: "red" },
+          { label: "Pacientes activos", value: String(pacientes ?? 0), hint: "Directorio clínico · Ver detalle", tone: "teal", to: "/pacientes" },
+          { label: "Consultas del mes", value: String(consultasMes ?? 0), hint: "Mes en curso · Ver detalle", tone: "teal", to: "/consultas" },
+          { label: "Citas de hoy", value: String(citasHoyCount ?? 0), hint: "Agenda del día · Ver detalle", tone: "gold", to: "/agenda" },
+          { label: "Presupuestos aprobados", value: String(aprobados ?? 0), hint: "Aprobados y en ejecución · Ver detalle", tone: "gold", to: "/tratamientos" },
+          { label: "Alergias críticas", value: String(alergias ?? 0), hint: "Requieren alerta · Ver detalle", tone: "red", to: "/pacientes" },
         ],
         porEspecialidad: (aggEsp?.rows || [])
           .filter((r) => r.especialidad)
@@ -123,14 +123,7 @@ function PanelEjecutivo() {
         eyebrow="Panel ejecutivo clínico"
         title="Saluxen"
         description="KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
-      >
-        <Link
-          to="/consultas/nueva"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5"
-        >
-          <Plus className="h-3.5 w-3.5" /> Nueva consulta
-        </Link>
-      </PageHeader>
+      />
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <select className={selectClass} value={especialidad} onChange={(e) => setEspecialidad(e.target.value)}>
@@ -158,7 +151,15 @@ function PanelEjecutivo() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-            {datos.kpis.map((k, i) => <KpiCard key={k.label} {...k} icon={ICONS[i]} />)}
+            {datos.kpis.map((k, i) => (
+              <Link
+                key={k.label}
+                to={k.to || "/"}
+                className="block rounded-2xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <KpiCard {...k} icon={ICONS[i]} />
+              </Link>
+            ))}
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-3">

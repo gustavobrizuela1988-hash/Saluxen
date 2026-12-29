@@ -28,6 +28,8 @@ function Tratamientos() {
   const [vista, setVista] = useState("kanban");
   const [formOpen, setFormOpen] = useState(false);
   const [editar, setEditar] = useState(null);
+  const [dragId, setDragId] = useState(null);
+  const [dragOverEtapa, setDragOverEtapa] = useState("");
 
   const cargar = async () => {
     const f = await filtroCentro();
@@ -106,30 +108,74 @@ function Tratamientos() {
         </div>
       ) : vista === "kanban" ? (
         <div className="grid gap-3 overflow-x-auto md:grid-cols-3 xl:grid-cols-6">
-          {ETAPAS_TRATAMIENTO.map((etapa) => {
+          {ETAPAS_TRATAMIENTO.map((etapa, etapaIdx) => {
             const lista = items.filter((t) => t.etapa === etapa);
+            const siguienteEtapa = ETAPAS_TRATAMIENTO[etapaIdx + 1] || null;
             return (
-              <div key={etapa} className="rounded-2xl border border-border bg-secondary/30 p-2.5">
+              <div
+                key={etapa}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverEtapa(etapa);
+                }}
+                onDragLeave={() => setDragOverEtapa("")}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setDragOverEtapa("");
+                  const id = e.dataTransfer.getData("text/plain") || dragId;
+                  const item = items.find((x) => String(x.id) === String(id));
+                  setDragId(null);
+                  if (item && item.etapa !== etapa) {
+                    await moverEtapa(item, etapa);
+                  }
+                }}
+                className={`rounded-2xl border p-2.5 transition-colors ${
+                  dragOverEtapa === etapa ? "border-primary bg-primary/10" : "border-border bg-secondary/30"
+                }`}
+              >
                 <div className="mb-2 flex items-center justify-between px-1">
                   <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/70">{etapa}</p>
                   <span className="rounded-full bg-card px-1.5 text-[10px] font-semibold text-muted-foreground">{lista.length}</span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 min-h-[80px]">
                   {lista.map((t) => (
-                    <div key={t.id} className="rounded-xl border border-border bg-card p-2.5 shadow-sm">
+                    <div
+                      key={t.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDragId(t.id);
+                        e.dataTransfer.setData("text/plain", String(t.id));
+                      }}
+                      onDragEnd={() => {
+                        setDragId(null);
+                        setDragOverEtapa("");
+                      }}
+                      className="cursor-grab active:cursor-grabbing rounded-xl border border-border bg-card p-2.5 shadow-sm hover:border-primary/40"
+                    >
                       <p className="text-[12px] font-semibold leading-snug">{t.paciente_nombre}</p>
                       <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{t.descripcion_tratamiento}</p>
                       <p className="mt-1.5 font-mono text-[11px] font-semibold text-primary">${money(t.monto_total)}</p>
                       <p className="text-[10px] text-muted-foreground">Saldo ${money((t.monto_total || 0) - (t.monto_abonado || 0))}</p>
-                      <div className="mt-2 flex gap-1">
+                      <div className="mt-2 flex flex-wrap gap-1">
                         <Select
-                          className="h-7 px-1 py-0 text-[10px]"
+                          className="h-7 flex-1 px-1 py-0 text-[10px]"
                           value={t.etapa}
                           onChange={(e) => moverEtapa(t, e.target.value)}
                         >
                           {ETAPAS_TRATAMIENTO.map((e) => <option key={e}>{e}</option>)}
                         </Select>
+                        {siguienteEtapa && (
+                          <button
+                            type="button"
+                            onClick={() => moverEtapa(t, siguienteEtapa)}
+                            title={`Mover a ${siguienteEtapa}`}
+                            className="shrink-0 rounded-md bg-primary/10 px-1.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                          >
+                            →
+                          </button>
+                        )}
                         <button
+                          type="button"
                           onClick={() => { setEditar(t); setFormOpen(true); }}
                           className="shrink-0 rounded-md border border-border px-1.5 text-[10px] font-semibold hover:bg-secondary"
                         >

@@ -19,6 +19,7 @@ import { calcIMC, edadDetalle, nextCode, parseCampos, toISODate } from "@/lib/cl
 
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 const txt = (v) => (v === null || v === undefined ? "" : String(v));
+const ESP_SIGNOS_OPCIONALES = /psicolog|psiquiatr|odontolog|podolog|oftalmolog|fisioterap|dermatolog|nutrici/i;
 
 function vacio(pacienteId = "") {
   return {
@@ -128,6 +129,13 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
   const [pendiente, setPendiente] = useState(null);
   const [destino, setDestino] = useState("plan_terapeutico");
   const [escalasConsulta, setEscalasConsulta] = useState([]);
+  const [forzarSignos, setForzarSignos] = useState(false);
+
+  const signosOpcionales = ESP_SIGNOS_OPCIONALES.test(form.especialidad || "");
+  const tieneAlgunSigno = Boolean(
+    form.tension_arterial || form.frecuencia_cardiaca || form.temperatura || form.peso_kg || form.talla_cm || form.saturacion
+  );
+  const mostrarSignos = !signosOpcionales || forzarSignos || tieneAlgunSigno;
 
   useEffect(() => {
     setPendiente(insercionPendiente());
@@ -425,8 +433,27 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
           </section>
 
           <section className="surface p-5">
-            <h2 className="mb-3 text-[14px] font-semibold">Signos vitales</h2>
-            <SignosVitales form={form} set={set} />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[14px] font-semibold">
+                Signos vitales {signosOpcionales && <span className="text-[11px] font-normal text-muted-foreground">(opcional para {form.especialidad})</span>}
+              </h2>
+              {signosOpcionales && !tieneAlgunSigno && (
+                <button
+                  type="button"
+                  onClick={() => setForzarSignos((v) => !v)}
+                  className="text-[11.5px] font-semibold text-primary hover:underline"
+                >
+                  {mostrarSignos ? "Ocultar" : "+ Registrar signos vitales"}
+                </button>
+              )}
+            </div>
+            {mostrarSignos ? (
+              <SignosVitales form={form} set={set} />
+            ) : (
+              <p className="text-[12px] text-muted-foreground">
+                No es obligatorio en {form.especialidad}. Pulsa "+ Registrar signos vitales" si deseas incluirlos.
+              </p>
+            )}
           </section>
 
           <section className="surface p-5">
