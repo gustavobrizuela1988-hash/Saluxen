@@ -309,15 +309,34 @@ function SaasBandeja() {
                     placeholder={modoNota ? "Escribir nota interna (solo equipo)…" : "Responder por WhatsApp / CRM…"}
                   />
                   {!modoNota && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => enviarMensaje(null, true)}
-                      title="Abrir y enviar directamente por WhatsApp Web"
-                      className="shrink-0 text-[11px]"
-                    >
-                      WA Web
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          if (!activo?.telefono) return;
+                          enviarWhatsAppReal({
+                            telefono: activo.telefono,
+                            mensaje: "Plantilla Meta: hello_world",
+                            templateName: "hello_world",
+                            languageCode: "en_US",
+                          });
+                        }}
+                        title="Enviar plantilla hello_world para iniciar/reactivar ventana de 24h en Meta"
+                        className="shrink-0 text-[11px]"
+                      >
+                        hello_world
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => enviarMensaje(null, true)}
+                        title="Abrir y enviar directamente por WhatsApp Web"
+                        className="shrink-0 text-[11px]"
+                      >
+                        WA Web
+                      </Button>
+                    </>
                   )}
                   <Button type="submit" title="Enviar vía API (con respaldo WA Web)">
                     <Send className="h-3.5 w-3.5" />
@@ -352,6 +371,14 @@ function SaasBandeja() {
                 <Select value={activo.etapa} onChange={(e) => actualizarCampo({ etapa: e.target.value })}>
                   {COLUMNAS_PIPELINE.map((col) => <option key={col}>{col}</option>)}
                 </Select>
+              </Field>
+
+              <Field label="Teléfono WhatsApp">
+                <TextInput
+                  value={activo.telefono || ""}
+                  onChange={(e) => actualizarCampo({ telefono: e.target.value })}
+                  placeholder="+58 424-4583261"
+                />
               </Field>
 
               <Field label="Responsable comercial">

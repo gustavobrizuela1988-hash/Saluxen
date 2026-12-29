@@ -46,6 +46,8 @@ function Plataforma() {
   const [demo, setDemo] = useState(null);
   const [planEdit, setPlanEdit] = useState(null);
   const [claveOpen, setClaveOpen] = useState(false);
+  const [filtroEstado, setFiltroEstado] = useState("");
+  const [filtroModulo, setFiltroModulo] = useState("");
   const [planes, setPlanes] = useState(() =>
     MODULO_IDS.map((id) => ({
       codigo: id,
@@ -136,23 +138,38 @@ function Plataforma() {
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { label: "Total clientes", valor: centros.length, hint: "Cartera completa" },
-          { label: "Centros activos", valor: activos, hint: "Con acceso al CRM" },
-          { label: "En prueba", valor: prueba, hint: "Periodo de demostración" },
-          { label: "Suspendidos", valor: suspendidos, hint: "Sin acceso" },
-          { label: "Ingreso mensual", valor: `$${money(ingresoMensual)}`, hint: "Mensualidades vigentes" },
+          { label: "Total clientes", valor: centros.length, hint: "Ver todos", onClick: () => { setFiltroEstado(""); setFiltroModulo(""); } },
+          { label: "Centros activos", valor: activos, hint: "Filtrar activos", onClick: () => setFiltroEstado((v) => (v === "Activo" ? "" : "Activo")), active: filtroEstado === "Activo" },
+          { label: "En prueba", valor: prueba, hint: "Filtrar en prueba", onClick: () => setFiltroEstado((v) => (v === "Prueba" ? "" : "Prueba")), active: filtroEstado === "Prueba" },
+          { label: "Suspendidos", valor: suspendidos, hint: "Filtrar suspendidos", onClick: () => setFiltroEstado((v) => (v === "Suspendido" ? "" : "Suspendido")), active: filtroEstado === "Suspendido" },
+          { label: "Ingreso mensual", valor: `$${money(ingresoMensual)}`, hint: "Ver cobros y vencimientos →", onClick: () => navigate({ to: "/saas-pagos" }) },
         ].map((k) => (
-          <div key={k.label} className="surface p-4">
+          <button
+            type="button"
+            key={k.label}
+            onClick={k.onClick}
+            className={cn(
+              "surface p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40",
+              k.active && "border-primary ring-2 ring-primary/20"
+            )}
+          >
             <p className="field-label">{k.label}</p>
             <p className="mt-1 font-heading text-2xl font-semibold">{k.valor}</p>
-            <p className="text-[11px] text-muted-foreground">{k.hint}</p>
-          </div>
+            <p className="text-[11px] text-primary/80">{k.hint}</p>
+          </button>
         ))}
       </div>
 
       <div className="mb-6 grid gap-3 lg:grid-cols-3">
         {planes.map((m) => (
-          <div key={m.codigo} className="surface p-4">
+          <div
+            key={m.codigo}
+            onClick={() => setFiltroModulo((v) => (v === m.codigo ? "" : m.codigo))}
+            className={cn(
+              "surface cursor-pointer p-4 transition-all hover:border-primary/40",
+              filtroModulo === m.codigo && "border-primary ring-2 ring-primary/20"
+            )}
+          >
             <div className="flex items-start justify-between gap-2">
               <p className="font-heading text-[13.5px] font-semibold">{m.nombre}</p>
               <div className="flex shrink-0 items-center gap-1">
@@ -160,7 +177,7 @@ function Plataforma() {
                   {porModulo(m.codigo)}
                 </span>
                 <button
-                  onClick={() => setPlanEdit(m)}
+                  onClick={(e) => { e.stopPropagation(); setPlanEdit(m); }}
                   title="Editar módulo"
                   className="rounded-md p-1 text-primary transition-colors hover:bg-primary/10"
                 >
@@ -208,10 +225,12 @@ function Plataforma() {
                   Todavía no hay centros. Cree el primero con “Nuevo centro”.
                 </td></tr>
               )}
-              {centros.map((c) => (
-                <tr key={c.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="text-[12.5px] font-semibold">{c.nombre}</p>
+              {centros
+                .filter((c) => (!filtroEstado || (c.estado || "Prueba") === filtroEstado) && (!filtroModulo || c.modulo === filtroModulo))
+                .map((c) => (
+                <tr key={c.id} className="border-b border-border/70 last:border-0 hover:bg-secondary/30">
+                  <td className="px-4 py-3 cursor-pointer" onClick={() => { setEditando(c); setFormOpen(true); }}>
+                    <p className="text-[12.5px] font-semibold text-foreground hover:text-primary">{c.nombre}</p>
                     <p className="text-[11px] text-muted-foreground">{c.tipo}{c.ciudad ? ` · ${c.ciudad}` : ""}</p>
                     <p className="mt-0.5 text-[10.5px] font-medium text-primary">{resumenEspecialidades(c)}</p>
                   </td>

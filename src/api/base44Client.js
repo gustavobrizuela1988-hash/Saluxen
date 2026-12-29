@@ -528,7 +528,11 @@ function readSessionUser() {
     if (!isBrowser) return null;
     const raw = window.localStorage.getItem(AUTH_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed && /medicapp/i.test(String(parsed.full_name || ""))) {
+      parsed.full_name = String(parsed.full_name).replace(/MedicApp/gi, "Saluxen");
+    }
+    return parsed;
   } catch {
     return null;
   }

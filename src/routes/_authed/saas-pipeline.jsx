@@ -23,6 +23,8 @@ function SaasPipeline() {
   const [q, setQ] = useState("");
   const [vista, setVista] = useState("kanban");
   const [nuevoOpen, setNuevoOpen] = useState(false);
+  const [dragLeadId, setDragLeadId] = useState(null);
+  const [dragOverCol, setDragOverCol] = useState("");
 
   const cargar = async () => {
     setCargando(true);
@@ -127,7 +129,28 @@ function SaasPipeline() {
             const itemsCol = filtrados.filter((l) => l.etapa === col);
             const mrrCol = itemsCol.reduce((a, l) => a + Number(l.mrr_estimado || 0), 0);
             return (
-              <div key={col} className="min-w-[250px] rounded-2xl border border-border bg-secondary/35 p-3">
+              <div
+                key={col}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverCol(col);
+                }}
+                onDragLeave={() => setDragOverCol("")}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setDragOverCol("");
+                  const id = e.dataTransfer.getData("text/plain") || dragLeadId;
+                  const item = leads.find((x) => String(x.id) === String(id));
+                  setDragLeadId(null);
+                  if (item && item.etapa !== col) {
+                    await cambiarEtapa(item, col);
+                  }
+                }}
+                className={cn(
+                  "min-w-[250px] rounded-2xl border p-3 transition-colors",
+                  dragOverCol === col ? "border-amber-500 bg-amber-500/10" : "border-border bg-secondary/35"
+                )}
+              >
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <p className="text-[12.5px] font-semibold text-foreground">{col}</p>
@@ -137,19 +160,32 @@ function SaasPipeline() {
                     {itemsCol.length}
                   </span>
                 </div>
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 min-h-[90px]">
                   {itemsCol.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border py-8 text-center text-[11px] text-muted-foreground">
-                      Sin oportunidades
+                      Arrastra una ficha aquí
                     </p>
                   ) : (
                     itemsCol.map((lead) => (
-                      <LeadCard
+                      <div
                         key={lead.id}
-                        lead={lead}
-                        onChangeEtapa={cambiarEtapa}
-                        onOpenBandeja={abrirBandeja}
-                      />
+                        draggable
+                        onDragStart={(e) => {
+                          setDragLeadId(lead.id);
+                          e.dataTransfer.setData("text/plain", String(lead.id));
+                        }}
+                        onDragEnd={() => {
+                          setDragLeadId(null);
+                          setDragOverCol("");
+                        }}
+                        className="cursor-grab active:cursor-grabbing"
+                      >
+                        <LeadCard
+                          lead={lead}
+                          onChangeEtapa={cambiarEtapa}
+                          onOpenBandeja={abrirBandeja}
+                        />
+                      </div>
                     ))
                   )}
                 </div>

@@ -140,7 +140,11 @@ function SaasPagos() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Consola del propietario" title="Cobros y renovaciones" description="Ventas, renovaciones y abonos de sus clientes. Totales en USD." />
+      <PageHeader
+        eyebrow="Facturación y Finanzas SaaS · Saluxen"
+        title="Facturación, Planes y Cobros"
+        description="Control unificado de ingresos cobrados, saldos por cobrar, fechas de vencimiento y renovaciones en USD y Bs."
+      />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="surface p-4"><p className="field-label">Cobrado este mes</p><p className="font-heading text-2xl font-semibold">${money(cobradoMes)}</p></div>

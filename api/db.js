@@ -243,8 +243,8 @@ async function ensureSchemaAndSeed(p) {
   }
   await p.query(
     `UPDATE medicapp_records
-     SET data = jsonb_set(data, '{email}', '"admin@saluxen.com"'::jsonb), updated_date = NOW()
-     WHERE entity = 'User' AND id = 'local-admin' AND data->>'email' = 'admin@medicapp.local'`
+     SET data = jsonb_set(jsonb_set(data, '{email}', '"admin@saluxen.com"'::jsonb), '{full_name}', '"Propietario Saluxen"'::jsonb), updated_date = NOW()
+     WHERE entity = 'User' AND id = 'local-admin' AND (data->>'email' = 'admin@medicapp.local' OR data->>'full_name' ILIKE '%medicapp%')`
   );
   initialized = true;
 }

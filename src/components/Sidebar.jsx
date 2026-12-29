@@ -63,8 +63,7 @@ const GRUPOS_SAAS = [
       { to: "/saas-pipeline", label: "Pipeline Ventas", icon: Kanban },
       { to: "/plataforma", label: "Clínicas Activas", icon: Building2 },
       { to: "/saas-ia", label: "IA & Automatizaciones", icon: Sparkles },
-      { to: "/plataforma", label: "Facturación / Planes", icon: CreditCard },
-      { to: "/saas-pagos", label: "Cobros y renovaciones", icon: Wallet },
+      { to: "/saas-pagos", label: "Facturación, Planes y Cobros", icon: CreditCard },
       { to: "/saas-whatsapp", label: "WhatsApp Cloud / QR", icon: MessageCircle },
       { to: "/saas-perfil", label: "Perfil de Empresa SaaS", icon: Building2 },
       { to: "/tickets", label: "Tickets de soporte", icon: LifeBuoy, badgeKey: "tickets" },
@@ -253,7 +252,9 @@ export default function Sidebar({ onNavigate }) {
             </span>
           )}
         </div>
-        <p className="truncate text-[13px] font-semibold">{user?.full_name || "Equipo clínico"}</p>
+        <p className="truncate text-[13px] font-semibold">
+          {String(user?.full_name || "Equipo clínico").replace(/MedicApp/gi, "Saluxen")}
+        </p>
         <p className="truncate text-[11px] text-muted-foreground">{user?.email || "Sesión activa"}</p>
         <button
           onClick={() => setClaveOpen(true)}
