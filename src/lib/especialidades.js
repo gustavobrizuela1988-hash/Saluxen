@@ -106,12 +106,17 @@ export const AREAS_SPA_CATALOGO = [
   "Técnicas orientales y herramientas",
   "Aparatología",
   "Recuperación y contraste",
+  "Exfoliación y Envolturas Corporales",
   "Manicura",
   "Pedicura",
+  "Podología Estética",
   "Pestañas",
   "Cejas",
   "Micropigmentación",
   "Depilación",
+  "Tratamientos Capilares / Spa Capilar",
+  "Maquillaje Profesional",
+  "Bronceado",
   "Estética Médica Avanzada",
 ];
 
@@ -119,13 +124,17 @@ export const ROLES_SPA_CATALOGO = [
   "Cosmiatra Facial",
   "Masoterapeuta Clínica",
   "Especialista en Drenaje Linfático",
+  "Especialista en Terapias Corporales",
   "Manicurista",
   "Pedicurista Spa",
+  "Podóloga Estética",
   "Lashista (Pestañas)",
   "Especialista en Cejas",
   "Micropigmentador(a)",
   "Especialista en Aparatología",
   "Especialista en Depilación",
+  "Especialista en Spa Capilar",
+  "Maquillador(a) Profesional",
   "Terapeuta de Zonas Húmedas",
   "Médico Estético",
 ];
@@ -291,6 +300,19 @@ export const SERVICIOS_INICIALES_CATALOGO = [
   // Depilación
   { especialidad: "Spa / Centro de Estética", categoria: "Depilación", nombre: "Depilación con cera (facial / corporal)", prep_min: 5, duracion_min: 35, limpieza_min: 10, precio: 25, recurso_tipo: "Cabina", insumos: "Cera depilatoria, guantes de nitrilo" },
   { especialidad: "Spa / Centro de Estética", categoria: "Depilación", nombre: "Depilación láser por zona", prep_min: 10, duracion_min: 30, limpieza_min: 10, precio: 60, recurso_tipo: "Cabina + Equipo", insumos: "Gel conductor, guantes de nitrilo" },
+  // Exfoliación y Envolturas Corporales
+  { especialidad: "Spa / Centro de Estética", categoria: "Exfoliación y Envolturas Corporales", nombre: "Exfoliación corporal completa (Scrub)", prep_min: 5, duracion_min: 40, limpieza_min: 10, precio: 35, recurso_tipo: "Cabina", insumos: "Rollos de sábana descartable" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Exfoliación y Envolturas Corporales", nombre: "Envoltura corporal (algas / fango / chocolate)", prep_min: 10, duracion_min: 50, limpieza_min: 15, precio: 50, recurso_tipo: "Cabina", insumos: "Rollos de sábana descartable" },
+  // Podología Estética
+  { especialidad: "Spa / Centro de Estética", categoria: "Podología Estética", nombre: "Quiropodia estética / tratamiento de callosidades", prep_min: 5, duracion_min: 45, limpieza_min: 10, precio: 30, recurso_tipo: "Silla", insumos: "Kit descartable pedicura, guantes de nitrilo" },
+  // Tratamientos Capilares / Spa Capilar
+  { especialidad: "Spa / Centro de Estética", categoria: "Tratamientos Capilares / Spa Capilar", nombre: "Head Spa Japonés (detox capilar + masaje craneal)", prep_min: 5, duracion_min: 60, limpieza_min: 10, precio: 65, recurso_tipo: "Cabina", insumos: "Aceites esenciales" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Tratamientos Capilares / Spa Capilar", nombre: "Hidratación capilar profunda", prep_min: 5, duracion_min: 45, limpieza_min: 10, precio: 40, recurso_tipo: "Cabina", insumos: "" },
+  // Maquillaje Profesional
+  { especialidad: "Spa / Centro de Estética", categoria: "Maquillaje Profesional", nombre: "Maquillaje social / evento", prep_min: 5, duracion_min: 60, limpieza_min: 5, precio: 50, recurso_tipo: "Silla", insumos: "" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Maquillaje Profesional", nombre: "Maquillaje de novia", prep_min: 10, duracion_min: 90, limpieza_min: 10, precio: 95, recurso_tipo: "Silla", insumos: "" },
+  // Bronceado
+  { especialidad: "Spa / Centro de Estética", categoria: "Bronceado", nombre: "Bronceado con aerógrafo (DHA)", prep_min: 10, duracion_min: 30, limpieza_min: 10, precio: 45, recurso_tipo: "Cabina", insumos: "Gorros y tapabocas descartables" },
   // Estética Médica Avanzada (procedimientos médicos)
   { especialidad: "Spa / Centro de Estética", categoria: "Estética Médica Avanzada", nombre: "Toxina botulínica", prep_min: 10, duracion_min: 30, limpieza_min: 10, precio: 220, recurso_tipo: "Cabina", insumos: "Guantes de nitrilo, gasas estériles", requiere_medico: true },
   { especialidad: "Spa / Centro de Estética", categoria: "Estética Médica Avanzada", nombre: "Rellenos dérmicos / Ácido hialurónico", prep_min: 10, duracion_min: 45, limpieza_min: 10, precio: 260, recurso_tipo: "Cabina", insumos: "Guantes de nitrilo, gasas estériles", requiere_medico: true },

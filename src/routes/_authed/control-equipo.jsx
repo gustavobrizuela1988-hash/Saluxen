@@ -45,7 +45,7 @@ function ControlEquipo() {
   const cargar = async () => {
     setCargando(true);
     try {
-      const f = filtroCentro();
+      const f = await filtroCentro();
       const [mRes, eRes, aRes] = await Promise.all([
         base44.entities.Medico.filter(f, { limit: 200 }),
         base44.entities.Especialidad.filter(f, { limit: 100 }),

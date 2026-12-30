@@ -19,6 +19,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
   const [servicios, setServicios] = useState([]);
   const [sesionesPrevias, setSesionesPrevias] = useState([]);
   const [verTodosEspecialistas, setVerTodosEspecialistas] = useState(false);
+  const [mostrarCabinaManual, setMostrarCabinaManual] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,15 +45,15 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
   useEffect(() => {
     (async () => {
       const f = await filtroCentro();
-      const [p, m, srvPage] = await Promise.all([
+      const [p, medRes, srvPage] = await Promise.all([
         catalogo.pacientes(),
-        catalogo.medicos(),
+        base44.entities.Medico.filter(f, { sort: "nombre_completo", limit: 200 }),
         base44.entities.ServicioClinico.filter(f, { sort: "orden", limit: 300 }),
       ]);
       setPacientes(p || []);
-      setMedicos(m || []);
+      setMedicos((medRes?.items || []).filter((m) => m.activo !== false));
       const srvSpa = (srvPage?.items || []).filter(
-        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|manicur|pedicur|pesta|ceja|micropig|depil|estética médica/i.test(`${s.especialidad} ${s.categoria}`)
+        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|manicur|pedicur|pesta|ceja|micropig|depil|capilar|maquillaje|bronce|envoltura|podolog|estética médica/i.test(`${s.especialidad} ${s.categoria}`)
       );
       const fallback = SERVICIOS_INICIALES_CATALOGO.filter((s) => s.especialidad === "Spa / Centro de Estética");
       const lista = srvSpa.length > 0 ? srvSpa : fallback;
@@ -166,6 +167,30 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
   };
 
   const areasActivas = Array.from(new Set(procedimientosLista.map((p) => p.area).filter(Boolean)));
+
+  const AREAS_CABINA_TECNICA = new Set([
+    "Faciales",
+    "Masoterapia clínica",
+    "Drenaje y circulación",
+    "Técnicas orientales y herramientas",
+    "Aparatología",
+    "Recuperación y contraste",
+    "Exfoliación y Envolturas Corporales",
+    "Depilación",
+    "Tratamientos Capilares / Spa Capilar",
+    "Bronceado",
+    "Micropigmentación",
+    "Estética Médica Avanzada",
+  ]);
+
+  const requiereDetallesCabina = useMemo(() => {
+    if (mostrarCabinaManual) return true;
+    return procedimientosLista.some((item) => {
+      if (AREAS_CABINA_TECNICA.has(item.area)) return true;
+      const srv = servicios.find((s) => s.nombre === item.nombre);
+      return /cabina|equipo|zona húmeda/i.test(srv?.recurso_tipo || "") && !/manicur|pedicur|pesta|ceja|maquillaje/i.test(item.area || "");
+    });
+  }, [procedimientosLista, servicios, mostrarCabinaManual]);
 
   const especialistasFiltrados = useMemo(() => {
     if (verTodosEspecialistas || areasActivas.length === 0) return medicos;
@@ -406,68 +431,142 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Especialista / Terapeuta (según área)">
-                <Select value={form.medico_id} onChange={set("medico_id")}>
-                  <option value="">Seleccione especialista…</option>
-                  {especialistasFiltrados.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nombre_completo}{m.areas_capacitacion?.length ? ` (${m.areas_capacitacion.slice(0, 2).join(", ")})` : ""}
-                    </option>
-                  ))}
-                </Select>
-                <button
-                  type="button"
-                  onClick={() => setVerTodosEspecialistas((v) => !v)}
-                  className="mt-1 text-[11px] font-semibold text-primary hover:underline"
-                >
-                  {verTodosEspecialistas ? "Filtrar solo capacitados en estas áreas" : "Mostrar todo el equipo (por preferencia)"}
-                </button>
-              </Field>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="field-label text-foreground">3. Especialista / Terapeuta que realiza el servicio ({especialistasFiltrados.length})</p>
+                <div className="flex items-center gap-3">
+                  {medicos.length > 0 && areasActivas.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setVerTodosEspecialistas((v) => !v)}
+                      className="text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      {verTodosEspecialistas ? "Filtrar por área seleccionada" : `Ver todo el equipo (${medicos.length})`}
+                    </button>
+                  )}
+                  <Link to="/control-equipo" className="text-[11px] font-semibold text-muted-foreground hover:text-primary hover:underline">
+                    Gestionar equipo →
+                  </Link>
+                </div>
+              </div>
 
-              <Field label="Fecha de la sesión">
-                <TextInput type="date" value={form.fecha_consulta} onChange={set("fecha_consulta")} />
-              </Field>
+              {medicos.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-3 text-[12px] text-muted-foreground">
+                  Aún no hay especialistas registrados en el equipo. Ve a{" "}
+                  <Link to="/control-equipo" className="font-semibold text-primary underline">
+                    Control de Equipo
+                  </Link>{" "}
+                  para agregar especialistas o cargar el equipo demo.
+                </div>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {especialistasFiltrados.map((m) => {
+                    const activo = form.medico_id === m.id;
+                    const coincideArea =
+                      areasActivas.length > 0 &&
+                      Array.isArray(m.areas_capacitacion) &&
+                      m.areas_capacitacion.some((a) => areasActivas.some((ar) => ar.toLowerCase() === a.toLowerCase()));
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, medico_id: activo ? "" : m.id }))}
+                        className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                          activo
+                            ? "border-primary bg-primary/10 ring-1 ring-primary"
+                            : "border-border bg-card hover:bg-secondary/50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-semibold text-foreground">{m.nombre_completo}</p>
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            {m.especialidad_principal || "Especialista Spa"}
+                          </p>
+                          {Array.isArray(m.areas_capacitacion) && m.areas_capacitacion.length > 0 && (
+                            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                              {m.areas_capacitacion.slice(0, 3).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                        {coincideArea && (
+                          <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Área ✓
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-              <label className="sm:col-span-2 flex items-center gap-2 text-[12px]">
-                <input
-                  type="checkbox"
-                  checked={form.por_preferencia_cliente}
-                  onChange={(e) => setForm((f) => ({ ...f, por_preferencia_cliente: e.target.checked }))}
-                />
-                Especialista elegido por preferencia directa del cliente
-              </label>
+              <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                <Field label="Fecha de la sesión">
+                  <TextInput type="date" value={form.fecha_consulta} onChange={set("fecha_consulta")} />
+                </Field>
+                <label className="flex items-center gap-2 self-end pb-2 text-[12px]">
+                  <input
+                    type="checkbox"
+                    checked={form.por_preferencia_cliente}
+                    onChange={(e) => setForm((f) => ({ ...f, por_preferencia_cliente: e.target.checked }))}
+                  />
+                  Elegido por preferencia directa del cliente
+                </label>
+              </div>
             </div>
           </section>
 
-          <section className="surface p-5 space-y-3">
-            <h2 className="text-[14px] font-semibold">Detalles de Cabina y Sesión</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Zona trabajada">
-                <TextInput value={form.zona_trabajada} onChange={set("zona_trabajada")} placeholder="Rostro / Manos y pies / Espalda" />
-              </Field>
-              <Field label="Presión / Intensidad">
-                <Select value={form.intensidad} onChange={set("intensidad")}>
-                  <option>Suave</option>
-                  <option>Media</option>
-                  <option>Firme</option>
-                  <option>Profunda</option>
-                </Select>
-              </Field>
-              <Field label="Parámetros (potencia, temp., ácido, min)" className="sm:col-span-2">
-                <TextInput value={form.parametros} onChange={set("parametros")} placeholder="Ej. Radiofrecuencia 42°C · 25 min" />
-              </Field>
-              <Field label="Insumos utilizados" className="sm:col-span-2">
-                <TextInput value={form.insumos_usados} onChange={set("insumos_usados")} />
-              </Field>
-              <Field label="Reacciones observadas" className="sm:col-span-2">
-                <TextInput value={form.reacciones} onChange={set("reacciones")} />
-              </Field>
-              <Field label="Recomendaciones post-sesión" className="sm:col-span-2">
-                <TextArea rows={3} value={form.indicaciones} onChange={set("indicaciones")} placeholder="Hidratación, protector solar, próxima sesión…" />
-              </Field>
+          {requiereDetallesCabina ? (
+            <section className="surface p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[14px] font-semibold">Detalles de Cabina y Sesión</h2>
+                {mostrarCabinaManual && (
+                  <button
+                    type="button"
+                    onClick={() => setMostrarCabinaManual(false)}
+                    className="text-[11px] text-muted-foreground hover:underline"
+                  >
+                    Ocultar
+                  </button>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Zona trabajada">
+                  <TextInput value={form.zona_trabajada} onChange={set("zona_trabajada")} placeholder="Rostro / Espalda / Piernas" />
+                </Field>
+                <Field label="Presión / Intensidad">
+                  <Select value={form.intensidad} onChange={set("intensidad")}>
+                    <option>Suave</option>
+                    <option>Media</option>
+                    <option>Firme</option>
+                    <option>Profunda</option>
+                  </Select>
+                </Field>
+                <Field label="Parámetros (potencia, temp., ácido, min)" className="sm:col-span-2">
+                  <TextInput value={form.parametros} onChange={set("parametros")} placeholder="Ej. Radiofrecuencia 42°C · 25 min" />
+                </Field>
+                <Field label="Insumos utilizados" className="sm:col-span-2">
+                  <TextInput value={form.insumos_usados} onChange={set("insumos_usados")} />
+                </Field>
+                <Field label="Reacciones observadas" className="sm:col-span-2">
+                  <TextInput value={form.reacciones} onChange={set("reacciones")} />
+                </Field>
+                <Field label="Recomendaciones post-sesión" className="sm:col-span-2">
+                  <TextArea rows={3} value={form.indicaciones} onChange={set("indicaciones")} placeholder="Hidratación, protector solar, próxima sesión…" />
+                </Field>
+              </div>
+            </section>
+          ) : (
+            <div className="flex items-center justify-between rounded-xl border border-dashed border-border bg-secondary/20 px-4 py-2.5 text-[12px] text-muted-foreground">
+              <span>Los procedimientos seleccionados no requieren parámetros técnicos de cabina.</span>
+              <button
+                type="button"
+                onClick={() => setMostrarCabinaManual(true)}
+                className="font-semibold text-primary hover:underline"
+              >
+                + Agregar detalles de cabina
+              </button>
             </div>
-          </section>
+          )}
         </div>
 
         {/* Historial por sesión */}
