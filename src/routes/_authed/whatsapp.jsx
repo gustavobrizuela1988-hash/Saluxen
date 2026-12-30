@@ -8,6 +8,9 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
 import { enviarWhatsAppReal, obtenerEstadoWhatsApp } from "@/lib/whatsappSend";
+import { useAuth } from "@/lib/AuthContext";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
+import SpaRecordatoriosWhatsApp from "@/components/whatsapp/SpaRecordatoriosWhatsApp";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import PageHeader from "@/components/PageHeader";
 import { Button, Select, TextInput } from "@/components/forms/FormField";
@@ -72,7 +75,18 @@ const SEED_CHATS_CLINICA = [
 ];
 
 function BandejaWhatsApp() {
+  const { user } = useAuth();
   const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
+
+  if (ctx.esSpa) {
+    return <SpaRecordatoriosWhatsApp centro={centro} />;
+  }
+
+  return <BandejaWhatsAppClinica centro={centro} />;
+}
+
+function BandejaWhatsAppClinica({ centro }) {
   const [chats, setChats] = useState([]);
   const [activoId, setActivoId] = useState(null);
   const [filtro, setFiltro] = useState("todo");

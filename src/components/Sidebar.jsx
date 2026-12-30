@@ -120,6 +120,7 @@ export default function Sidebar({ onNavigate }) {
       if (item.to === "/tratamientos") return "Tratamientos / Circuitos";
       if (item.to === "/finanzas") return "Caja, Paquetes e Insumos";
       if (item.to === "/medicos") return "Terapeutas y Especialistas";
+      if (item.to === "/whatsapp") return "Recordatorios WhatsApp";
     } else if (ctx.esNutricion) {
       if (item.to === "/") return "Panel Nutrición";
       if (item.to === "/consultas") return "Evaluación & Planes";
