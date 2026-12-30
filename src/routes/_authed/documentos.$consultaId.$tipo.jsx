@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { catalogo } from "@/lib/catalogo";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import DocLayout from "@/components/documentos/DocLayout";
 import CuerpoDocumento from "@/components/documentos/CuerpoDocumento";
 import { camposEspecialidad } from "@/lib/camposConsulta";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/_authed/documentos/$consultaId/$tipo")({ 
 
 function Documento() {
   const { consultaId, tipo } = Route.useParams();
+  const { centro: centroActivo } = useCentroActivo();
   const [consulta, setConsulta] = useState(null);
   const [config, setConfig] = useState(null);
 
@@ -41,13 +43,18 @@ function Documento() {
   if (!consulta) return <div className="h-96 animate-pulse rounded-2xl bg-secondary/60" />;
 
   const conCampos = { ...consulta, __campos: camposEspecialidad(consulta) };
+  const esSpa =
+    /spa|est[eé]tica/i.test(consulta.especialidad || "") ||
+    (Array.isArray(consulta.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
 
   return (
     <div>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">Emisión documental</p>
-          <h1 className="text-[18px] font-semibold">{DOC_TIPOS[tipo]?.label || "Documento"}</h1>
+          <p className="eyebrow">{esSpa ? "Comprobante de Spa" : "Emisión documental"}</p>
+          <h1 className="text-[18px] font-semibold">
+            {esSpa ? "Comprobante / Recibo de Sesión" : DOC_TIPOS[tipo]?.label || "Documento"}
+          </h1>
           <p className="text-[12px] text-muted-foreground">
             {consulta.id_consulta} · {consulta.paciente_nombre} · tamaño carta
           </p>
@@ -61,7 +68,7 @@ function Documento() {
       </div>
 
       <div className="overflow-x-auto pb-6">
-        <DocLayout consulta={consulta} config={config} tipo={tipo}>
+        <DocLayout consulta={consulta} config={config} centroActivo={centroActivo} tipo={tipo}>
           <CuerpoDocumento consulta={conCampos} tipo={tipo} />
         </DocLayout>
       </div>

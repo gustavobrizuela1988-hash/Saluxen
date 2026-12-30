@@ -1,4 +1,4 @@
-import { fmtFecha } from "@/lib/clinica";
+import { fmtFecha, money } from "@/lib/clinica";
 
 function Diagnostico({ consulta }) {
   return (
@@ -70,6 +70,73 @@ function Bloque({ label, children }) {
 }
 
 export default function CuerpoDocumento({ consulta, tipo }) {
+  const esSpa =
+    /spa|est[eé]tica/i.test(consulta?.especialidad || "") ||
+    (Array.isArray(consulta?.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+
+  if (esSpa) {
+    const lista =
+      Array.isArray(consulta.procedimientos_lista) && consulta.procedimientos_lista.length > 0
+        ? consulta.procedimientos_lista
+        : [
+            {
+              nombre: consulta.procedimiento_realizado || consulta.tipo_atencion || "Sesión de Spa",
+              area: consulta.area_procedimiento || "Spa",
+              precio: Number(consulta.precio_procedimiento || 0),
+            },
+          ];
+    const total = Number(
+      consulta.precio_procedimiento ?? lista.reduce((s, p) => s + Number(p.precio || 0), 0)
+    );
+
+    return (
+      <div>
+        <p style={{ color: "#4a6b72", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 6 }}>
+          Detalle de procedimientos realizados
+        </p>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5, marginBottom: 14 }}>
+          <thead>
+            <tr style={{ background: "#f2f7f7", borderBottom: "1.5px solid #12736b" }}>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Procedimiento / Servicio</th>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Área</th>
+              <th style={{ textAlign: "right", padding: "6px 8px" }}>Monto ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map((p, idx) => (
+              <tr key={`${p.nombre}-${idx}`} style={{ borderBottom: "1px solid #e1ecec" }}>
+                <td style={{ padding: "6px 8px", fontWeight: 600 }}>{p.nombre}</td>
+                <td style={{ padding: "6px 8px", color: "#4a6b72" }}>{p.area || "Spa"}</td>
+                <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>${money(p.precio)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr style={{ background: "#f7fbfb", borderTop: "1.5px solid #12736b" }}>
+              <td colSpan={2} style={{ padding: "8px", fontWeight: 700, fontSize: 11.5 }}>
+                TOTAL DE LA SESIÓN
+              </td>
+              <td style={{ padding: "8px", textAlign: "right", fontWeight: 700, fontSize: 13, color: "#12736b" }}>
+                ${money(total)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        {(consulta.zona_trabajada || consulta.parametros || consulta.insumos_usados) && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+            {consulta.zona_trabajada && <Bloque label="Zona trabajada">{consulta.zona_trabajada}</Bloque>}
+            {consulta.parametros && <Bloque label="Parámetros">{consulta.parametros}</Bloque>}
+          </div>
+        )}
+
+        <Bloque label="Recomendaciones e indicaciones post-sesión">
+          {consulta.indicaciones || "Seguir las indicaciones de cuidado recomendadas por el especialista."}
+        </Bloque>
+      </div>
+    );
+  }
+
   if (tipo === "recipe") {
     return (
       <div>
