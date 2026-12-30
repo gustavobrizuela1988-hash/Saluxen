@@ -56,10 +56,10 @@ export default function AnamnesisEsteticaPanel({ paciente, onUpdated }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-[14.5px] font-semibold">
-            <Sparkles className="h-4 w-4 text-primary" /> Anamnesis Estética & Ficha 360°
+            <Sparkles className="h-4 w-4 text-primary" /> Ficha Estética & Preferencias 360°
           </h3>
           <p className="text-[11.5px] text-muted-foreground">
-            Fototipo, contraindicaciones médicas/aparatos, presión preferida, zonas prohibidas y objetivo.
+            Fototipo, cuidados especiales para aparatología, presión preferida, zonas prohibidas y objetivo del cliente.
           </p>
         </div>
         {alertas.length > 0 && (
@@ -112,23 +112,23 @@ export default function AnamnesisEsteticaPanel({ paciente, onUpdated }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Medicamentos actuales">
-          <TextInput value={form.medicamentos_actuales} onChange={set("medicamentos_actuales")} placeholder="Anticoagulantes, retinoides, etc." />
+        <Field label="Cuidados / productos actuales">
+          <TextInput value={form.medicamentos_actuales} onChange={set("medicamentos_actuales")} placeholder="Retinoides, ácidos, cremas activas, etc." />
         </Field>
-        <Field label="Cirugías previas / Tiempo de evolución">
-          <TextInput value={form.cirugias_previas} onChange={set("cirugias_previas")} placeholder="Ej. Liposucción hace 3 semanas" />
+        <Field label="Procedimientos previos / Tiempo de evolución">
+          <TextInput value={form.cirugias_previas} onChange={set("cirugias_previas")} placeholder="Ej. Drenaje post-op hace 3 semanas" />
         </Field>
         <Field label="Zonas prohibidas (no tocar)">
           <TextInput value={form.zonas_prohibidas} onChange={set("zonas_prohibidas")} placeholder="Ej. Cervical derecha, cicatriz reciente" />
         </Field>
-        <Field label="Objetivo del paciente">
-          <TextInput value={form.objetivo} onChange={set("objetivo")} placeholder="Rejuvenecimiento, descarga muscular, control corporal…" />
+        <Field label="Objetivo del cliente">
+          <TextInput value={form.objetivo} onChange={set("objetivo")} placeholder="Rejuvenecimiento, relajación, moldeamiento corporal…" />
         </Field>
       </div>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={guardando}>
-          <CheckCircle2 className="h-3.5 w-3.5" /> {guardando ? "Guardando…" : "Guardar Anamnesis 360°"}
+          <CheckCircle2 className="h-3.5 w-3.5" /> {guardando ? "Guardando…" : "Guardar Ficha 360°"}
         </Button>
       </div>
     </form>

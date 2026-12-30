@@ -88,17 +88,19 @@ function FichaPaciente() {
   return (
     <div>
       <Link to="/pacientes" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-3.5 w-3.5" /> Directorio de pacientes
+        <ArrowLeft className="h-3.5 w-3.5" /> {ctx.esSpa ? "Clientes / Fichas 360°" : "Directorio de pacientes"}
       </Link>
 
       <div className="surface mb-4 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="eyebrow mb-1">Historial clínico integral · {paciente.codigo}</p>
+            <p className="eyebrow mb-1">
+              {ctx.esSpa ? `Ficha 360° del cliente · ${paciente.codigo}` : `Historial clínico integral · ${paciente.codigo}`}
+            </p>
             <h1 className="text-2xl font-semibold leading-tight">{paciente.nombre_completo}</h1>
             <p className="mt-1 text-[12.5px] text-muted-foreground">
               {paciente.cedula} · {edad.texto} · {paciente.sexo}
-              {paciente.grupo_sanguineo ? ` · ${paciente.grupo_sanguineo}` : ""}
+              {!ctx.esSpa && paciente.grupo_sanguineo ? ` · ${paciente.grupo_sanguineo}` : ""}
             </p>
             <p className="mt-1 text-[12.5px] text-muted-foreground">
               {paciente.telefono || "Sin teléfono"} {paciente.correo ? `· ${paciente.correo}` : ""}
@@ -112,9 +114,9 @@ function FichaPaciente() {
             <Button
               variant="danger"
               onClick={async () => {
-                if (!window.confirm(`¿Eliminar a "${paciente.nombre_completo}" y TODO su historial clínico?`)) return;
+                if (!window.confirm(`¿Eliminar a "${paciente.nombre_completo}" y TODO su historial?`)) return;
                 await eliminarPacienteCompleto(paciente);
-                toast.success("Paciente e historial eliminados.");
+                toast.success(ctx.esSpa ? "Cliente e historial eliminados." : "Paciente e historial eliminados.");
                 navigate({ to: "/pacientes" });
               }}
             >
@@ -125,7 +127,7 @@ function FichaPaciente() {
               search={{ paciente: paciente.id }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-sm hover:opacity-90"
             >
-              <Plus className="h-3.5 w-3.5" /> Nueva consulta
+              <Plus className="h-3.5 w-3.5" /> {ctx.esSpa ? "Nueva sesión" : "Nueva consulta"}
             </Link>
           </div>
         </div>
@@ -140,7 +142,7 @@ function FichaPaciente() {
             tabFicha === "historia" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
           }`}
         >
-          <FileText className="h-3.5 w-3.5" /> Historia y Evolución
+          <FileText className="h-3.5 w-3.5" /> {ctx.esSpa ? "Sesiones y Evolución" : "Historia y Evolución"}
         </button>
         {ctx.mostrarTabSpa && (
           <button
@@ -187,11 +189,13 @@ function FichaPaciente() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <div className="surface p-5">
-            <SectionTitle action={<span className="text-[11px] text-muted-foreground">{consultas.length} consultas</span>}>
-              Línea de tiempo de consultas
+            <SectionTitle action={<span className="text-[11px] text-muted-foreground">{consultas.length} {ctx.esSpa ? "sesiones" : "consultas"}</span>}>
+              {ctx.esSpa ? "Línea de tiempo de sesiones" : "Línea de tiempo de consultas"}
             </SectionTitle>
             {consultas.length === 0 ? (
-              <p className="py-6 text-center text-[12px] text-muted-foreground">Aún no hay consultas registradas.</p>
+              <p className="py-6 text-center text-[12px] text-muted-foreground">
+                {ctx.esSpa ? "Aún no hay sesiones registradas." : "Aún no hay consultas registradas."}
+              </p>
             ) : (
               <ol className="relative space-y-3 border-l border-border pl-4">
                 {consultas.map((c) => (
@@ -205,13 +209,22 @@ function FichaPaciente() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[10.5px] font-semibold text-primary">{c.id_consulta}</span>
                         <span className="text-[11.5px] text-muted-foreground">{fmtFecha(c.fecha_consulta)}</span>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">
-                          {c.especialidad}
-                        </span>
+                        {ctx.esSpa ? (
+                          c.precio_procedimiento > 0 && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              ${money(c.precio_procedimiento)}
+                            </span>
+                          )
+                        ) : (
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">
+                            {c.especialidad}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 text-[13px] font-semibold">
-                        {c.diagnostico_cie10 ? `${c.diagnostico_cie10} · ` : ""}
-                        {c.diagnostico_descripcion || c.motivo_consulta || "Consulta"}
+                        {ctx.esSpa
+                          ? c.procedimiento_realizado || c.tipo_atencion || "Sesión Spa"
+                          : `${c.diagnostico_cie10 ? `${c.diagnostico_cie10} · ` : ""}${c.diagnostico_descripcion || c.motivo_consulta || "Consulta"}`}
                       </p>
                       <p className="text-[11.5px] text-muted-foreground">{c.medico_nombre}</p>
                     </Link>
@@ -221,54 +234,58 @@ function FichaPaciente() {
             )}
           </div>
 
-          <div className="surface p-5">
-            <SectionTitle>Evolución de signos vitales e IMC</SectionTitle>
-            <SignosVitalesChart data={vitales} />
-          </div>
-
-          <AdjuntosClinicos
-            pacienteId={paciente.id}
-            pacienteNombre={paciente.nombre_completo}
-            titulo="Estudios, Radiografías, Ecosonogramas, Audios y Videos"
-          />
-
-          <div className="surface p-5">
-            <SectionTitle action={<span className="text-[11px] text-muted-foreground">{escalas.length} registros</span>}>
-              <span className="inline-flex items-center gap-1.5">
-                <Activity className="h-4 w-4 text-primary" /> Evolución de Escalas Clínicas
-              </span>
-            </SectionTitle>
-            {escalas.length === 0 ? (
-              <p className="py-4 text-center text-[12px] text-muted-foreground">
-                Aún no se han aplicado escalas clínicas a este paciente.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {escalas.map((e, idx) => (
-                  <div key={e.id || idx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs">
-                    <div>
-                      <p className="font-semibold text-foreground">{e.escala_nombre}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {e.especialidad} · {e.fecha ? fmtFecha(e.fecha.slice(0, 10)) : ""}
-                        {e.id_consulta ? ` · ${e.id_consulta}` : ""}
-                      </p>
-                      {e.interpretacion && <p className="text-[11px] text-foreground/80 mt-0.5">{e.interpretacion}</p>}
-                    </div>
-                    <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-bold">
-                      {e.puntaje} · {e.categoria}
-                    </span>
-                  </div>
-                ))}
+          {!ctx.esSpa && (
+            <>
+              <div className="surface p-5">
+                <SectionTitle>Evolución de signos vitales e IMC</SectionTitle>
+                <SignosVitalesChart data={vitales} />
               </div>
-            )}
-          </div>
+
+              <AdjuntosClinicos
+                pacienteId={paciente.id}
+                pacienteNombre={paciente.nombre_completo}
+                titulo="Estudios, Radiografías, Ecosonogramas, Audios y Videos"
+              />
+
+              <div className="surface p-5">
+                <SectionTitle action={<span className="text-[11px] text-muted-foreground">{escalas.length} registros</span>}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Activity className="h-4 w-4 text-primary" /> Evolución de Escalas Clínicas
+                  </span>
+                </SectionTitle>
+                {escalas.length === 0 ? (
+                  <p className="py-4 text-center text-[12px] text-muted-foreground">
+                    Aún no se han aplicado escalas clínicas a este paciente.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {escalas.map((e, idx) => (
+                      <div key={e.id || idx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs">
+                        <div>
+                          <p className="font-semibold text-foreground">{e.escala_nombre}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {e.especialidad} · {e.fecha ? fmtFecha(e.fecha.slice(0, 10)) : ""}
+                            {e.id_consulta ? ` · ${e.id_consulta}` : ""}
+                          </p>
+                          {e.interpretacion && <p className="text-[11px] text-foreground/80 mt-0.5">{e.interpretacion}</p>}
+                        </div>
+                        <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-bold">
+                          {e.puntaje} · {e.categoria}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="space-y-4">
           <div className="surface p-5">
-            <SectionTitle>Documentos emitidos</SectionTitle>
+            <SectionTitle>{ctx.esSpa ? "Comprobantes emitidos" : "Documentos emitidos"}</SectionTitle>
             {documentos.length === 0 ? (
-              <p className="py-4 text-center text-[12px] text-muted-foreground">Sin documentos.</p>
+              <p className="py-4 text-center text-[12px] text-muted-foreground">Sin comprobantes.</p>
             ) : (
               <ul className="space-y-2">
                 {documentos.map((d, i) => (
@@ -279,7 +296,9 @@ function FichaPaciente() {
                       className="flex w-full items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-left text-[12px] font-medium transition-colors hover:bg-secondary"
                     >
                       <FileText className="h-3.5 w-3.5 text-primary" />
-                      <span className="min-w-0 flex-1 truncate">{DOC_TIPOS[d.tipo]?.label}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {ctx.esSpa ? "Comprobante de Sesión" : DOC_TIPOS[d.tipo]?.label}
+                      </span>
                       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{d.idConsulta}</span>
                     </DocumentoLink>
                   </li>
@@ -289,7 +308,7 @@ function FichaPaciente() {
           </div>
 
           <div className="surface p-5">
-            <SectionTitle>Presupuestos y tratamientos</SectionTitle>
+            <SectionTitle>{ctx.esSpa ? "Paquetes y presupuestos" : "Presupuestos y tratamientos"}</SectionTitle>
             {tratamientos.length === 0 ? (
               <p className="py-4 text-center text-[12px] text-muted-foreground">Sin tratamientos.</p>
             ) : (
