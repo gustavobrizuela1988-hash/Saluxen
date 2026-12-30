@@ -4,7 +4,8 @@ import { ArrowRight, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-reac
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { invalidarCatalogo } from "@/lib/catalogo";
-import { filtroCentro } from "@/lib/centroActual";
+import { centroIdActual, filtroCentro } from "@/lib/centroActual";
+import { ESPECIALIDADES_BASE, asegurarEspecialidadCentro } from "@/lib/especialidades";
 import { registrarAuditoria } from "@/lib/auditoria";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
@@ -21,8 +22,30 @@ function Especialidades() {
 
   const cargar = async () => {
     const f = await filtroCentro();
-    const page = await base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 });
-    setLista(page?.items || []);
+    let page = await base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 });
+    let items = page?.items || [];
+    const cId = await centroIdActual();
+    if (cId) {
+      const nombres = new Set(items.map((x) => x.nombre));
+      const c = await base44.entities.Centro.get(cId).catch(() => null);
+      const esperadas = c?.todas_especialidades
+        ? ESPECIALIDADES_BASE
+        : Array.isArray(c?.especialidades)
+          ? c.especialidades
+          : [];
+      let huboNuevas = false;
+      for (const nom of esperadas) {
+        if (!nombres.has(nom)) {
+          await asegurarEspecialidadCentro(cId, nom);
+          huboNuevas = true;
+        }
+      }
+      if (huboNuevas) {
+        page = await base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 });
+        items = page?.items || [];
+      }
+    }
+    setLista(items);
     setCargando(false);
   };
 

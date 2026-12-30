@@ -6,7 +6,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { base44 } from "@/api/base44Client";
 import { ESTADOS_CENTRO, FEATURES, MODULOS, MODULO_IDS, TIPOS_CENTRO } from "@/lib/modulos";
 import { cargarPlanes } from "@/lib/planes";
-import { ESPECIALIDADES_BASE } from "@/lib/especialidades";
+import { ESPECIALIDADES_BASE, asegurarEspecialidadCentro } from "@/lib/especialidades";
 import { invalidarCatalogo } from "@/lib/catalogo";
 import { toISODate } from "@/lib/clinica";
 import { cn } from "@/lib/utils";
@@ -92,20 +92,10 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
         ? await base44.entities.Centro.update(centro.id, payload)
         : await base44.entities.Centro.create(payload);
 
-      // Al crear la subcuenta, se generan sus plantillas clínicas con las especialidades elegidas.
-      if (!centro?.id) {
-        const lista = form.todas_especialidades ? ESPECIALIDADES_BASE : form.especialidades;
-        if (lista.length > 0) {
-          await base44.entities.Especialidad.bulkCreate(
-            lista.map((nombre, i) => ({
-              nombre,
-              centro_id: guardado.id,
-              activa: true,
-              orden: i,
-              descripcion: "Plantilla creada al dar de alta el centro.",
-            }))
-          );
-        }
+      // Al crear o editar la subcuenta, asegurar sus plantillas clínicas con capacidades y campos iniciales.
+      const lista = form.todas_especialidades ? ESPECIALIDADES_BASE : form.especialidades;
+      for (const nombreEsp of lista) {
+        await asegurarEspecialidadCentro(guardado.id, nombreEsp);
       }
 
       const adminEmail = String(form.admin_email || "").trim().toLowerCase();
