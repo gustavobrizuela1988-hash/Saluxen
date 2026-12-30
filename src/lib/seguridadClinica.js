@@ -103,5 +103,5 @@ export async function crearRecursoPorDefectoSiVacio() {
     { nombre: "Equipo Láser / Radiofrecuencia", tipo: "Equipo", aforo: 1, horas_uso: 0, mantenimiento_cada_horas: 80, estado: "Operativo" },
     { nombre: "Zona Húmeda (Sauna + Cold Plunge + Jacuzzi)", tipo: "Zona húmeda", aforo: 6, horas_uso: 0, mantenimiento_cada_horas: 50, estado: "Operativo" },
   ];
-  return Promise.all(iniciales.map((r) => base44.entities.RecursoClinico.create(await conCentro(r))));
+  return Promise.all(iniciales.map(async (r) => base44.entities.RecursoClinico.create(await conCentro(r))));
 }
