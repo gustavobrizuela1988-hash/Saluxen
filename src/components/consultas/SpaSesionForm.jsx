@@ -220,10 +220,10 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
     setError("");
     try {
       const medico = medicos.find((m) => m.id === form.medico_id);
-      const idConsulta = await nextCode("Consulta", "id_consulta", "SES-");
+      const idConsulta = consultaId ? undefined : await nextCode(base44.entities.Consulta, "id_consulta", "SES");
       const nombresResumen = procedimientosLista.map((p) => p.nombre).join(" + ");
       const payload = {
-        id_consulta: idConsulta,
+        ...(idConsulta ? { id_consulta: idConsulta } : {}),
         paciente_id: form.paciente_id,
         paciente_nombre: paciente?.nombre_completo || "",
         paciente_cedula: paciente?.cedula || "",
