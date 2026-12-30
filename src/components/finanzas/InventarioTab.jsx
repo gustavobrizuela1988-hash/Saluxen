@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, PackagePlus, Pencil, Plu
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { INSUMOS_SPA_INICIALES } from "@/lib/especialidades";
+import { AREAS_SPA_CATALOGO, INSUMOS_SPA_INICIALES } from "@/lib/especialidades";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money, toISODate } from "@/lib/clinica";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const TIPOS_INSUMO_MED = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
 const AREAS_INSUMO_MED = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "General"];
 const TIPOS_INSUMO_SPA = ["Producto facial/corporal", "Aceite / Esencia", "Descartable", "Insumo de cabina", "Producto uso en casa"];
-const AREAS_INSUMO_SPA = ["Faciales", "Masoterapia clínica", "Drenaje y circulación", "Técnicas orientales y herramientas", "Aparatología", "Recuperación y contraste", "Manicure y Pedicure", "Pestañas y Cejas", "Depilación", "Estética Médica Avanzada", "Cabina general"];
+const AREAS_INSUMO_SPA = [...AREAS_SPA_CATALOGO, "Cabina general"];
 
 const VACIO = {
   nombre: "",

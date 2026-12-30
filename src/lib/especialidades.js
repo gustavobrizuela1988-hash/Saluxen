@@ -106,10 +106,109 @@ export const AREAS_SPA_CATALOGO = [
   "Técnicas orientales y herramientas",
   "Aparatología",
   "Recuperación y contraste",
-  "Manicure y Pedicure",
-  "Pestañas y Cejas",
+  "Manicura",
+  "Pedicura",
+  "Pestañas",
+  "Cejas",
+  "Micropigmentación",
   "Depilación",
   "Estética Médica Avanzada",
+];
+
+export const ROLES_SPA_CATALOGO = [
+  "Cosmiatra Facial",
+  "Masoterapeuta Clínica",
+  "Especialista en Drenaje Linfático",
+  "Manicurista",
+  "Pedicurista Spa",
+  "Lashista (Pestañas)",
+  "Especialista en Cejas",
+  "Micropigmentador(a)",
+  "Especialista en Aparatología",
+  "Especialista en Depilación",
+  "Terapeuta de Zonas Húmedas",
+  "Médico Estético",
+];
+
+export const EQUIPO_SPA_DEMO = [
+  {
+    nombre_completo: "Valeria Mendoza",
+    especialidad_principal: "Cosmiatra Facial",
+    areas_capacitacion: ["Faciales", "Aparatología", "Depilación"],
+    telefono: "0412-5551101",
+    max_pacientes_dia: 10,
+    horarios_atencion: [
+      { dia: "Lunes", inicio: "08:00", fin: "17:00", intervalo: 45 },
+      { dia: "Martes", inicio: "08:00", fin: "17:00", intervalo: 45 },
+      { dia: "Miércoles", inicio: "08:00", fin: "17:00", intervalo: 45 },
+      { dia: "Jueves", inicio: "08:00", fin: "17:00", intervalo: 45 },
+      { dia: "Viernes", inicio: "08:00", fin: "17:00", intervalo: 45 },
+    ],
+  },
+  {
+    nombre_completo: "Camila Herrera",
+    especialidad_principal: "Masoterapeuta Clínica",
+    areas_capacitacion: ["Masoterapia clínica", "Drenaje y circulación", "Técnicas orientales y herramientas"],
+    telefono: "0414-5552202",
+    max_pacientes_dia: 8,
+    horarios_atencion: [
+      { dia: "Lunes", inicio: "09:00", fin: "18:00", intervalo: 60 },
+      { dia: "Miércoles", inicio: "09:00", fin: "18:00", intervalo: 60 },
+      { dia: "Viernes", inicio: "09:00", fin: "18:00", intervalo: 60 },
+      { dia: "Sábado", inicio: "09:00", fin: "15:00", intervalo: 60 },
+    ],
+  },
+  {
+    nombre_completo: "Sofía Delgado",
+    especialidad_principal: "Manicurista",
+    areas_capacitacion: ["Manicura"],
+    telefono: "0424-5553303",
+    max_pacientes_dia: 10,
+    horarios_atencion: [
+      { dia: "Martes", inicio: "09:00", fin: "18:00", intervalo: 45 },
+      { dia: "Miércoles", inicio: "09:00", fin: "18:00", intervalo: 45 },
+      { dia: "Jueves", inicio: "09:00", fin: "18:00", intervalo: 45 },
+      { dia: "Viernes", inicio: "09:00", fin: "18:00", intervalo: 45 },
+      { dia: "Sábado", inicio: "09:00", fin: "17:00", intervalo: 45 },
+    ],
+  },
+  {
+    nombre_completo: "Lucía Ríos",
+    especialidad_principal: "Pedicurista Spa",
+    areas_capacitacion: ["Pedicura"],
+    telefono: "0412-5554404",
+    max_pacientes_dia: 8,
+    horarios_atencion: [
+      { dia: "Martes", inicio: "10:00", fin: "18:00", intervalo: 45 },
+      { dia: "Jueves", inicio: "10:00", fin: "18:00", intervalo: 45 },
+      { dia: "Viernes", inicio: "10:00", fin: "18:00", intervalo: 45 },
+      { dia: "Sábado", inicio: "09:00", fin: "17:00", intervalo: 45 },
+    ],
+  },
+  {
+    nombre_completo: "Andrea Salazar",
+    especialidad_principal: "Lashista (Pestañas)",
+    areas_capacitacion: ["Pestañas", "Cejas", "Micropigmentación"],
+    telefono: "0416-5555505",
+    max_pacientes_dia: 9,
+    horarios_atencion: [
+      { dia: "Lunes", inicio: "09:00", fin: "17:00", intervalo: 45 },
+      { dia: "Martes", inicio: "09:00", fin: "17:00", intervalo: 45 },
+      { dia: "Jueves", inicio: "09:00", fin: "17:00", intervalo: 45 },
+      { dia: "Viernes", inicio: "09:00", fin: "17:00", intervalo: 45 },
+    ],
+  },
+  {
+    nombre_completo: "Dr. Sebastián Navarro",
+    especialidad_principal: "Médico Estético",
+    areas_capacitacion: ["Estética Médica Avanzada", "Recuperación y contraste"],
+    telefono: "0414-5556606",
+    max_pacientes_dia: 8,
+    horarios_atencion: [
+      { dia: "Miércoles", inicio: "10:00", fin: "16:00", intervalo: 30 },
+      { dia: "Viernes", inicio: "10:00", fin: "16:00", intervalo: 30 },
+    ],
+  },
 ];
 
 export const INSUMOS_SPA_INICIALES = [
@@ -127,9 +226,12 @@ export const INSUMOS_SPA_INICIALES = [
   { nombre: "Pantalones descartables presoterapia", tipo: "Descartable", area: "Drenaje y circulación", stock: 30, stock_minimo: 8, costo_unitario: 1.5, precio_venta: 0 },
   { nombre: "Gel conductor ultrasonido / RF (galón)", tipo: "Insumo de cabina", area: "Aparatología", stock: 6, stock_minimo: 2, costo_unitario: 11.0, precio_venta: 0 },
   { nombre: "Membranas anticongelantes criolipólisis", tipo: "Descartable", area: "Aparatología", stock: 20, stock_minimo: 5, costo_unitario: 3.5, precio_venta: 0 },
-  { nombre: "Kit descartable manicure / pedicure (lima, palito)", tipo: "Descartable", area: "Manicure y Pedicure", stock: 50, stock_minimo: 12, costo_unitario: 0.9, precio_venta: 0 },
-  { nombre: "Esmaltes semipermanentes / base / top coat", tipo: "Insumo de cabina", area: "Manicure y Pedicure", stock: 24, stock_minimo: 6, costo_unitario: 6.0, precio_venta: 0 },
-  { nombre: "Adhesivo y blisters de pestañas / tinte cejas", tipo: "Insumo de cabina", area: "Pestañas y Cejas", stock: 12, stock_minimo: 3, costo_unitario: 14.0, precio_venta: 0 },
+  { nombre: "Kit descartable manicura (lima, palito, taco)", tipo: "Descartable", area: "Manicura", stock: 50, stock_minimo: 12, costo_unitario: 0.9, precio_venta: 0 },
+  { nombre: "Esmaltes semipermanentes / base / top coat", tipo: "Insumo de cabina", area: "Manicura", stock: 24, stock_minimo: 6, costo_unitario: 6.0, precio_venta: 0 },
+  { nombre: "Kit descartable pedicura + sales exfoliantes", tipo: "Descartable", area: "Pedicura", stock: 40, stock_minimo: 10, costo_unitario: 1.5, precio_venta: 0 },
+  { nombre: "Adhesivo y blisters de pestañas", tipo: "Insumo de cabina", area: "Pestañas", stock: 12, stock_minimo: 3, costo_unitario: 14.0, precio_venta: 0 },
+  { nombre: "Tinte / henna / laminador de cejas", tipo: "Insumo de cabina", area: "Cejas", stock: 12, stock_minimo: 3, costo_unitario: 12.0, precio_venta: 0 },
+  { nombre: "Pigmentos y cartuchos micropigmentación", tipo: "Insumo de cabina", area: "Micropigmentación", stock: 15, stock_minimo: 4, costo_unitario: 18.0, precio_venta: 0 },
   { nombre: "Cera depilatoria + bandas descartables", tipo: "Insumo de cabina", area: "Depilación", stock: 14, stock_minimo: 4, costo_unitario: 10.0, precio_venta: 0 },
   { nombre: "Protector solar dermatológico (uso en casa)", tipo: "Producto uso en casa", area: "Faciales", stock: 12, stock_minimo: 3, costo_unitario: 16.0, precio_venta: 32 },
 ];
@@ -167,17 +269,25 @@ export const SERVICIOS_INICIALES_CATALOGO = [
   { especialidad: "Spa / Centro de Estética", categoria: "Recuperación y contraste", nombre: "Cold Plunge / Baños de contraste", prep_min: 5, duracion_min: 30, limpieza_min: 10, precio: 30, recurso_tipo: "Zona húmeda", insumos: "Gorros descartables" },
   { especialidad: "Spa / Centro de Estética", categoria: "Recuperación y contraste", nombre: "Jacuzzi / Hidroterapia", prep_min: 5, duracion_min: 40, limpieza_min: 15, precio: 40, recurso_tipo: "Zona húmeda", insumos: "Aceites esenciales" },
   { especialidad: "Spa / Centro de Estética", categoria: "Recuperación y contraste", nombre: "Terapia de luz roja / Aromaterapia", prep_min: 5, duracion_min: 30, limpieza_min: 10, precio: 30, recurso_tipo: "Cabina + Equipo", insumos: "Aceites esenciales" },
-  // Manicure y Pedicure
-  { especialidad: "Spa / Centro de Estética", categoria: "Manicure y Pedicure", nombre: "Manicure clásico", prep_min: 5, duracion_min: 40, limpieza_min: 5, precio: 15, recurso_tipo: "Cabina", insumos: "Kit descartable manicure" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Manicure y Pedicure", nombre: "Manicure semipermanente", prep_min: 5, duracion_min: 50, limpieza_min: 5, precio: 22, recurso_tipo: "Cabina", insumos: "Kit descartable manicure, esmaltes semipermanentes" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Manicure y Pedicure", nombre: "Pedicure Spa", prep_min: 5, duracion_min: 50, limpieza_min: 10, precio: 25, recurso_tipo: "Cabina", insumos: "Kit descartable manicure, guantes de nitrilo" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Manicure y Pedicure", nombre: "Uñas acrílicas / Gel", prep_min: 5, duracion_min: 90, limpieza_min: 10, precio: 40, recurso_tipo: "Cabina", insumos: "Kit descartable manicure, esmaltes semipermanentes" },
-  // Pestañas y Cejas
-  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas y Cejas", nombre: "Diseño y depilación de cejas", prep_min: 5, duracion_min: 25, limpieza_min: 5, precio: 12, recurso_tipo: "Cabina", insumos: "Cera depilatoria, algodón" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas y Cejas", nombre: "Laminado de cejas", prep_min: 5, duracion_min: 45, limpieza_min: 5, precio: 30, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters, algodón" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas y Cejas", nombre: "Lifting de pestañas", prep_min: 5, duracion_min: 50, limpieza_min: 5, precio: 35, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters de pestañas" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas y Cejas", nombre: "Extensiones de pestañas", prep_min: 5, duracion_min: 90, limpieza_min: 10, precio: 55, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters de pestañas" },
-  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas y Cejas", nombre: "Micropigmentación de cejas / labios", prep_min: 10, duracion_min: 90, limpieza_min: 15, precio: 140, recurso_tipo: "Cabina", insumos: "Guantes de nitrilo, hojillas estériles" },
+  // Manicura
+  { especialidad: "Spa / Centro de Estética", categoria: "Manicura", nombre: "Manicura clásica", prep_min: 5, duracion_min: 40, limpieza_min: 5, precio: 15, recurso_tipo: "Cabina", insumos: "Kit descartable manicura" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Manicura", nombre: "Manicura semipermanente", prep_min: 5, duracion_min: 50, limpieza_min: 5, precio: 22, recurso_tipo: "Cabina", insumos: "Kit descartable manicura, esmaltes semipermanentes" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Manicura", nombre: "Uñas acrílicas / Gel", prep_min: 5, duracion_min: 90, limpieza_min: 10, precio: 40, recurso_tipo: "Cabina", insumos: "Kit descartable manicura, esmaltes semipermanentes" },
+  // Pedicura
+  { especialidad: "Spa / Centro de Estética", categoria: "Pedicura", nombre: "Pedicura clásica", prep_min: 5, duracion_min: 45, limpieza_min: 10, precio: 20, recurso_tipo: "Cabina", insumos: "Kit descartable pedicura" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Pedicura", nombre: "Pedicura Spa / Exfoliación profunda", prep_min: 5, duracion_min: 55, limpieza_min: 10, precio: 28, recurso_tipo: "Cabina", insumos: "Kit descartable pedicura, guantes de nitrilo" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Pedicura", nombre: "Pedicura semipermanente", prep_min: 5, duracion_min: 55, limpieza_min: 10, precio: 30, recurso_tipo: "Cabina", insumos: "Kit descartable pedicura, esmaltes semipermanentes" },
+  // Pestañas
+  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas", nombre: "Lifting y tinte de pestañas", prep_min: 5, duracion_min: 50, limpieza_min: 5, precio: 35, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters de pestañas" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas", nombre: "Extensiones de pestañas (pelo a pelo)", prep_min: 5, duracion_min: 90, limpieza_min: 10, precio: 55, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters de pestañas" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Pestañas", nombre: "Volumen ruso / híbrido", prep_min: 5, duracion_min: 100, limpieza_min: 10, precio: 65, recurso_tipo: "Cabina", insumos: "Adhesivo y blisters de pestañas" },
+  // Cejas
+  { especialidad: "Spa / Centro de Estética", categoria: "Cejas", nombre: "Diseño y depilación de cejas", prep_min: 5, duracion_min: 25, limpieza_min: 5, precio: 12, recurso_tipo: "Cabina", insumos: "Cera depilatoria, algodón" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Cejas", nombre: "Laminado de cejas", prep_min: 5, duracion_min: 45, limpieza_min: 5, precio: 30, recurso_tipo: "Cabina", insumos: "Tinte / henna / laminador de cejas" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Cejas", nombre: "Sombreado de cejas con Henna", prep_min: 5, duracion_min: 35, limpieza_min: 5, precio: 20, recurso_tipo: "Cabina", insumos: "Tinte / henna / laminador de cejas" },
+  // Micropigmentación
+  { especialidad: "Spa / Centro de Estética", categoria: "Micropigmentación", nombre: "Micropigmentación de cejas (Microblading / Shading)", prep_min: 10, duracion_min: 90, limpieza_min: 15, precio: 140, recurso_tipo: "Cabina", insumos: "Pigmentos y cartuchos micropigmentación" },
+  { especialidad: "Spa / Centro de Estética", categoria: "Micropigmentación", nombre: "Micropigmentación de labios", prep_min: 10, duracion_min: 90, limpieza_min: 15, precio: 150, recurso_tipo: "Cabina", insumos: "Pigmentos y cartuchos micropigmentación" },
   // Depilación
   { especialidad: "Spa / Centro de Estética", categoria: "Depilación", nombre: "Depilación con cera (facial / corporal)", prep_min: 5, duracion_min: 35, limpieza_min: 10, precio: 25, recurso_tipo: "Cabina", insumos: "Cera depilatoria, guantes de nitrilo" },
   { especialidad: "Spa / Centro de Estética", categoria: "Depilación", nombre: "Depilación láser por zona", prep_min: 10, duracion_min: 30, limpieza_min: 10, precio: 60, recurso_tipo: "Cabina + Equipo", insumos: "Gel conductor, guantes de nitrilo" },

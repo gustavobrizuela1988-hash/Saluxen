@@ -3,22 +3,12 @@ import { Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
+import { AREAS_SPA_CATALOGO } from "@/lib/especialidades";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money } from "@/lib/clinica";
 
-const AREAS_SPA = [
-  "Faciales",
-  "Masoterapia clínica",
-  "Drenaje y circulación",
-  "Técnicas orientales y herramientas",
-  "Aparatología",
-  "Recuperación y contraste",
-  "Manicure y Pedicure",
-  "Pestañas y Cejas",
-  "Depilación",
-  "Estética Médica Avanzada",
-];
+const AREAS_SPA = AREAS_SPA_CATALOGO;
 const AREAS_NUTRI = ["Nutrición", "General"];
 const AREAS_MED = [
   "General",

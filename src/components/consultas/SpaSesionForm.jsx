@@ -23,7 +23,9 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
   const [error, setError] = useState("");
 
   const [areaSel, setAreaSel] = useState(AREAS_SPA_CATALOGO[0]);
-  const [procSel, setProcSel] = useState("");
+  const [busquedaCliente, setBusquedaCliente] = useState("");
+  const [manualNombre, setManualNombre] = useState("");
+  const [manualPrecio, setManualPrecio] = useState("");
   const [procedimientosLista, setProcedimientosLista] = useState([]);
 
   const [form, setForm] = useState({
@@ -50,7 +52,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
       setPacientes(p || []);
       setMedicos(m || []);
       const srvSpa = (srvPage?.items || []).filter(
-        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|manicure|pesta|depil|estética médica/i.test(`${s.especialidad} ${s.categoria}`)
+        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|manicur|pedicur|pesta|ceja|micropig|depil|estética médica/i.test(`${s.especialidad} ${s.categoria}`)
       );
       const fallback = SERVICIOS_INICIALES_CATALOGO.filter((s) => s.especialidad === "Spa / Centro de Estética");
       const lista = srvSpa.length > 0 ? srvSpa : fallback;
@@ -58,9 +60,6 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
       const primero = lista.find((s) => s.categoria === AREAS_SPA_CATALOGO[0]) || lista[0];
       if (primero && !consultaId) {
         setAreaSel(primero.categoria || AREAS_SPA_CATALOGO[0]);
-        setProcSel(primero.nombre);
-        setProcedimientosLista([{ nombre: primero.nombre, area: primero.categoria || "Spa", precio: Number(primero.precio || 0) }]);
-        setForm((prev) => ({ ...prev, insumos_usados: primero.insumos || "" }));
       }
     })();
   }, [consultaId]);
@@ -113,28 +112,47 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
     [servicios, areaSel]
   );
 
-  const agregarProcedimiento = (nombreCustom = "") => {
-    const nom = nombreCustom || procSel;
+  const pacientesFiltrados = useMemo(() => {
+    const t = busquedaCliente.trim().toLowerCase();
+    if (!t) return pacientes;
+    return pacientes.filter(
+      (p) =>
+        (p.nombre_completo || "").toLowerCase().includes(t) ||
+        (p.cedula || "").toLowerCase().includes(t) ||
+        (p.telefono || "").toLowerCase().includes(t)
+    );
+  }, [pacientes, busquedaCliente]);
+
+  const toggleProcedimientoCard = (srv) => {
+    setProcedimientosLista((prev) => {
+      const idx = prev.findIndex((p) => p.nombre === srv.nombre);
+      if (idx >= 0) return prev.filter((_, i) => i !== idx);
+      if (srv?.insumos) {
+        setForm((f) => ({
+          ...f,
+          insumos_usados: [f.insumos_usados, srv.insumos].filter(Boolean).join(", "),
+        }));
+      }
+      return [
+        ...prev,
+        {
+          nombre: srv.nombre,
+          area: srv.categoria || areaSel || "Spa",
+          precio: Number(srv.precio || 0),
+        },
+      ];
+    });
+  };
+
+  const agregarManual = () => {
+    const nom = manualNombre.trim();
     if (!nom) return;
-    if (procedimientosLista.some((x) => x.nombre === nom)) {
-      toast.info(`"${nom}" ya está agregado a esta sesión.`);
-      return;
-    }
-    const srv = servicios.find((s) => s.nombre === nom);
-    setProcedimientosLista((prev) => [
-      ...prev,
-      {
-        nombre: nom,
-        area: srv?.categoria || areaSel || "Spa",
-        precio: Number(srv?.precio || 0),
-      },
-    ]);
-    if (srv?.insumos) {
-      setForm((f) => ({
-        ...f,
-        insumos_usados: [f.insumos_usados, srv.insumos].filter(Boolean).join(", "),
-      }));
-    }
+    setProcedimientosLista((prev) => {
+      if (prev.some((p) => p.nombre.toLowerCase() === nom.toLowerCase())) return prev;
+      return [...prev, { nombre: nom, area: areaSel || "Personalizado", precio: Number(manualPrecio || 0) }];
+    });
+    setManualNombre("");
+    setManualPrecio("");
   };
 
   const cambiarPrecioItem = (idx, val) => {
@@ -264,58 +282,102 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cliente" className="sm:col-span-2">
-                <Select value={form.paciente_id} onChange={set("paciente_id")}>
-                  <option value="">Seleccione un cliente…</option>
-                  {pacientes.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nombre_completo} — {p.cedula}</option>
-                  ))}
-                </Select>
+                <div className="space-y-1.5">
+                  <TextInput
+                    placeholder="Buscar cliente por nombre, cédula o teléfono…"
+                    value={busquedaCliente}
+                    onChange={(e) => setBusquedaCliente(e.target.value)}
+                  />
+                  <Select value={form.paciente_id} onChange={set("paciente_id")}>
+                    <option value="">Seleccione un cliente ({pacientesFiltrados.length})…</option>
+                    {pacientesFiltrados.map((p) => (
+                      <option key={p.id} value={p.id}>{p.nombre_completo} — {p.cedula}</option>
+                    ))}
+                  </Select>
+                </div>
               </Field>
               {paciente?.alergias_criticas && (
                 <div className="sm:col-span-2"><AlergiaBanner alergias={paciente.alergias_criticas} compact /></div>
               )}
 
-              <Field label="1. Área del Spa">
-                <Select
-                  value={areaSel}
-                  onChange={(e) => {
-                    const a = e.target.value;
-                    setAreaSel(a);
-                    const p = servicios.find((s) => (s.categoria || "General") === a);
-                    setProcSel(p?.nombre || "");
-                  }}
-                >
+              <div className="sm:col-span-2 space-y-2.5">
+                <p className="field-label">1. Elige el área del Spa y haz clic en los procedimientos</p>
+                <div className="flex flex-wrap gap-1.5">
                   {areasDisponibles.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setAreaSel(cat)}
+                      className={`rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-all ${
+                        areaSel === cat
+                          ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                          : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      }`}
+                    >
+                      {cat}
+                    </button>
                   ))}
-                </Select>
-              </Field>
+                </div>
 
-              <Field label="2. Elegir procedimiento">
-                <div className="flex gap-1.5">
-                  <Select value={procSel} onChange={(e) => setProcSel(e.target.value)} className="flex-1">
-                    <option value="">Seleccione…</option>
-                    {procedimientosDeArea.map((s) => (
-                      <option key={s.nombre} value={s.nombre}>
-                        {s.nombre} (${money(s.precio)})
-                      </option>
-                    ))}
-                  </Select>
-                  <Button type="button" onClick={() => agregarProcedimiento()} className="shrink-0">
-                    <Plus className="h-4 w-4" /> Agregar
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {procedimientosDeArea.map((s) => {
+                    const seleccionado = procedimientosLista.some((p) => p.nombre === s.nombre);
+                    return (
+                      <button
+                        key={s.nombre}
+                        type="button"
+                        onClick={() => toggleProcedimientoCard(s)}
+                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                          seleccionado
+                            ? "border-primary bg-primary/10 ring-1 ring-primary"
+                            : "border-border bg-card hover:bg-secondary/50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-semibold text-foreground">{s.nombre}</p>
+                          <p className="text-[10.5px] text-muted-foreground">
+                            {s.duracion_min ? `${s.duracion_min} min` : areaSel}
+                          </p>
+                        </div>
+                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-bold ${seleccionado ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
+                          ${money(s.precio)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-secondary/20 p-2.5">
+                  <TextInput
+                    className="h-8 min-w-[180px] flex-1 text-[12px]"
+                    placeholder="Otro procedimiento manual (opcional)…"
+                    value={manualNombre}
+                    onChange={(e) => setManualNombre(e.target.value)}
+                  />
+                  <TextInput
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="h-8 w-24 text-[12px]"
+                    placeholder="Precio $"
+                    value={manualPrecio}
+                    onChange={(e) => setManualPrecio(e.target.value)}
+                  />
+                  <Button type="button" variant="outline" onClick={agregarManual} className="h-8 px-3 text-[11.5px]">
+                    <Plus className="h-3.5 w-3.5" /> Agregar
                   </Button>
                 </div>
-              </Field>
+              </div>
             </div>
 
-            {/* Lista de procedimientos elegidos con precio editable */}
-            <div className="rounded-xl border border-border bg-secondary/25 p-3 space-y-2">
+            {/* Ticket de procedimientos elegidos con precio editable */}
+            <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <p className="field-label">Procedimientos incluidos en esta sesión ({procedimientosLista.length})</p>
-                <span className="text-[13px] font-bold text-primary">Total: ${money(totalSesion)}</span>
+                <p className="field-label text-primary">2. Resumen / Ticket de la sesión ({procedimientosLista.length})</p>
+                <span className="font-heading text-[16px] font-bold text-primary">Total: ${money(totalSesion)}</span>
               </div>
               {procedimientosLista.length === 0 ? (
-                <p className="text-[12px] text-muted-foreground">Agrega uno o más procedimientos arriba.</p>
+                <p className="text-[12px] text-muted-foreground">Haz clic en uno o más procedimientos arriba para agregarlos al ticket.</p>
               ) : (
                 <div className="space-y-1.5">
                   {procedimientosLista.map((item, idx) => (
@@ -325,7 +387,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
                         <p className="text-[10.5px] text-muted-foreground">{item.area}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-muted-foreground">$</span>
+                        <span className="text-[11px] text-muted-foreground">Precio $</span>
                         <TextInput
                           type="number"
                           step="0.01"
@@ -334,7 +396,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
                           onChange={(e) => cambiarPrecioItem(idx, e.target.value)}
                           className="h-8 w-24 text-right font-semibold"
                         />
-                        <button type="button" onClick={() => quitarItem(idx)} className="text-muted-foreground hover:text-destructive">
+                        <button type="button" onClick={() => quitarItem(idx)} className="text-muted-foreground hover:text-destructive" title="Quitar">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
