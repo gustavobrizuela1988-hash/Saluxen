@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import useCentroActivo from "@/hooks/useCentroActivo";
+import { useAuth } from "@/lib/AuthContext";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import { Users, Stethoscope, CalendarDays, Receipt, AlertTriangle, Plus, ArrowUpRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { catalogo, datosConCache } from "@/lib/catalogo";
@@ -37,11 +39,20 @@ function Panel() {
 }
 
 function PanelEjecutivo() {
+  const { user } = useAuth();
+  const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
   const [especialidades, setEspecialidades] = useState([]);
   const [medicos, setMedicos] = useState([]);
-  const [especialidad, setEspecialidad] = useState("");
+  const [especialidad, setEspecialidad] = useState(() => ctx.especialidadActiva || "");
   const [medico, setMedico] = useState("");
   const [datos, setDatos] = useState(null);
+
+  useEffect(() => {
+    if (ctx.especialidadActiva && !especialidad) {
+      setEspecialidad(ctx.especialidadActiva);
+    }
+  }, [ctx.especialidadActiva]);
 
   useEffect(() => {
     Promise.all([
@@ -120,9 +131,23 @@ function PanelEjecutivo() {
   return (
     <div>
       <PageHeader
-        eyebrow="Panel ejecutivo clínico"
-        title="Saluxen"
-        description="KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
+        eyebrow={
+          ctx.esSpa
+            ? `Panel Spa & Estética · ${centro?.nombre || ""}`
+            : ctx.esNutricion
+              ? `Panel Nutrición · ${centro?.nombre || ""}`
+              : ctx.especialidadActiva
+                ? `Panel ${ctx.especialidadActiva}`
+                : "Panel ejecutivo clínico"
+        }
+        title={centro?.nombre || "Saluxen"}
+        description={
+          ctx.esSpa
+            ? "KPIs en tiempo real de clientes, sesiones en cabina, agenda y paquetes."
+            : ctx.esNutricion
+              ? "KPIs en tiempo real de pacientes, evaluaciones, agenda y planes nutricionales."
+              : "KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
+        }
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-2">

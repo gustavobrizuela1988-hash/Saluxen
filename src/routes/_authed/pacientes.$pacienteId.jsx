@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays, Trash2, Activity } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays, Trash2, Activity, Sparkles, Apple } from "lucide-react";
 import { toast } from "sonner";
 import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import AlergiaBanner from "@/components/AlergiaBanner";
 import AdjuntosClinicos from "@/components/AdjuntosClinicos";
 import AnamnesisEsteticaPanel from "@/components/pacientes/AnamnesisEsteticaPanel";
@@ -31,6 +34,10 @@ export const Route = createFileRoute("/_authed/pacientes/$pacienteId")({ compone
 function FichaPaciente() {
   const { pacienteId } = Route.useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
+  const [tabFicha, setTabFicha] = useState("historia");
   const [paciente, setPaciente] = useState(null);
   const [consultas, setConsultas] = useState([]);
   const [ordenes, setOrdenes] = useState([]);
@@ -125,6 +132,58 @@ function FichaPaciente() {
         <AlergiaBanner alergias={paciente.alergias_criticas} className="mt-4" />
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2 border-b border-border pb-3">
+        <button
+          type="button"
+          onClick={() => setTabFicha("historia")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold ${
+            tabFicha === "historia" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
+          }`}
+        >
+          <FileText className="h-3.5 w-3.5" /> Historia y Evolución
+        </button>
+        {ctx.mostrarTabSpa && (
+          <button
+            type="button"
+            onClick={() => setTabFicha("spa")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold ${
+              tabFicha === "spa" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Spa / Estética 360°
+          </button>
+        )}
+        {ctx.mostrarTabNutricion && (
+          <button
+            type="button"
+            onClick={() => setTabFicha("nutricion")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold ${
+              tabFicha === "nutricion" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            <Apple className="h-3.5 w-3.5" /> Nutrición 360°
+          </button>
+        )}
+      </div>
+
+      {tabFicha === "spa" && (
+        <div className="space-y-4">
+          <AnamnesisEsteticaPanel paciente={paciente} onUpdated={setPaciente} />
+          <MapaCorporalPanel pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+          <ConsentimientosPanel
+            pacienteId={paciente.id}
+            pacienteNombre={paciente.nombre_completo}
+            pacienteCedula={paciente.cedula}
+          />
+          <GaleriaAntesDespues pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+        </div>
+      )}
+
+      {tabFicha === "nutricion" && (
+        <Nutricion360Panel paciente={paciente} citas={citas} onUpdated={setPaciente} />
+      )}
+
+      {tabFicha === "historia" && (
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <div className="surface p-5">
@@ -203,16 +262,6 @@ function FichaPaciente() {
               </div>
             )}
           </div>
-
-          <AnamnesisEsteticaPanel paciente={paciente} onUpdated={setPaciente} />
-          <MapaCorporalPanel pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
-          <ConsentimientosPanel
-            pacienteId={paciente.id}
-            pacienteNombre={paciente.nombre_completo}
-            pacienteCedula={paciente.cedula}
-          />
-          <GaleriaAntesDespues pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
-          <Nutricion360Panel paciente={paciente} citas={citas} onUpdated={setPaciente} />
         </div>
 
         <div className="space-y-4">
@@ -280,18 +329,9 @@ function FichaPaciente() {
               </ul>
             )}
           </div>
-
-          <AnamnesisEsteticaPanel paciente={paciente} onUpdated={setPaciente} />
-          <MapaCorporalPanel pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
-          <ConsentimientosPanel
-            pacienteId={paciente.id}
-            pacienteNombre={paciente.nombre_completo}
-            pacienteCedula={paciente.cedula}
-          />
-          <GaleriaAntesDespues pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
-          <Nutricion360Panel paciente={paciente} citas={citas} onUpdated={setPaciente} />
         </div>
       </div>
+      )}
 
       <PacienteForm open={editOpen} onOpenChange={setEditOpen} paciente={paciente} onSaved={cargar} />
     </div>

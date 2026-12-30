@@ -11,7 +11,8 @@ export async function asignarCentroAUsuario({ data }) {
 }
 
 async function crearFichaMedico({ centroId, nombre, mpps, cargo, especialidad }) {
-  if (cargo !== "Médico" || !nombre) return;
+  const esEspecialista = ["Médico", "Cosmiatra", "Masoterapeuta", "Esteticista", "Nutricionista"].includes(cargo);
+  if (!esEspecialista || !nombre) return;
   if (especialidad) await asegurarEspecialidadCentro(centroId, especialidad);
   const existentes = await base44.entities.Medico.filter(
     { centro_id: centroId, nombre_completo: nombre },
@@ -44,6 +45,7 @@ export async function crearUsuarioCentro({ data }) {
       full_name: data.nombre || email.split("@")[0],
       role: "user",
       cargo: data.cargo || "Administrador",
+      especialidad: data.especialidad || "",
       mpps: data.mpps || "",
       permisos: Array.isArray(data.permisos) ? data.permisos : undefined,
       centro_id: data.centroId,
@@ -54,6 +56,7 @@ export async function crearUsuarioCentro({ data }) {
       password,
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
+      ...(data.especialidad !== undefined ? { especialidad: data.especialidad } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
       ...(Array.isArray(data.permisos) ? { permisos: data.permisos } : {}),
     });
@@ -63,6 +66,7 @@ export async function crearUsuarioCentro({ data }) {
     nombre: data.nombre,
     mpps: data.mpps,
     cargo: data.cargo,
+    especialidad: data.especialidad,
   });
   return { ok: true, userId: creado.id, email, password };
 }
@@ -147,6 +151,7 @@ export async function invitarUsuarioCentro({ data }) {
       password,
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
+      ...(data.especialidad !== undefined ? { especialidad: data.especialidad } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
       ...(Array.isArray(data.permisos) ? { permisos: data.permisos } : {}),
     });
@@ -157,12 +162,13 @@ export async function invitarUsuarioCentro({ data }) {
       full_name: data.nombre || email.split("@")[0],
       role: "user",
       cargo: data.cargo || "Recepción",
+      especialidad: data.especialidad || "",
       mpps: data.mpps || "",
       permisos: Array.isArray(data.permisos) ? data.permisos : undefined,
       centro_id: centroId,
     });
   }
-  await crearFichaMedico({ centroId, nombre: data.nombre, mpps: data.mpps, cargo: data.cargo });
+  await crearFichaMedico({ centroId, nombre: data.nombre, mpps: data.mpps, cargo: data.cargo, especialidad: data.especialidad });
   return { ok: true, email, password };
 }
 

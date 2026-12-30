@@ -11,6 +11,7 @@ import { actualizarUsuarioCentro, invitarUsuarioCentro, listarEquipoCentro } fro
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import { CARGOS, FEATURES, featuresDe, nombreModulo, permisosPorCargo } from "@/lib/modulos";
+import { ESPECIALIDADES_BASE } from "@/lib/especialidades";
 
 export const Route = createFileRoute("/_authed/equipo")({ component: Equipo });
 
@@ -22,6 +23,7 @@ function Equipo() {
   const [clave, setClave] = useState("Medic2026!");
   const [nombre, setNombre] = useState("");
   const [cargo, setCargo] = useState("Recepción");
+  const [especialidad, setEspecialidad] = useState("");
   const [permisos, setPermisos] = useState(() => permisosPorCargo("Recepción", centro?.modulo));
   const [mpps, setMpps] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -58,6 +60,8 @@ function Equipo() {
   const cambiarCargoForm = (nuevoCargo) => {
     setCargo(nuevoCargo);
     setPermisos(permisosPorCargo(nuevoCargo, centro?.modulo));
+    if (/cosmiat|masoterap|estetic/i.test(nuevoCargo)) setEspecialidad("Spa / Centro de Estética");
+    else if (/nutrici/i.test(nuevoCargo)) setEspecialidad("Nutrición");
   };
   const togglePermiso = (feat) => {
     setPermisos((prev) => (prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]));
@@ -80,6 +84,7 @@ function Equipo() {
           password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
+          especialidad,
           permisos,
           mpps: mpps.trim() || undefined,
         },
@@ -314,6 +319,12 @@ function Equipo() {
                 {CARGOS.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
+              </Select>
+            </Field>
+            <Field label="Especialidad asignada" hint="Adapta automáticamente su panel al entrar.">
+              <Select value={especialidad} onChange={(e) => setEspecialidad(e.target.value)}>
+                <option value="">Todas / General del centro</option>
+                {ESPECIALIDADES_BASE.map((esp) => <option key={esp} value={esp}>{esp}</option>)}
               </Select>
             </Field>
             <Field label="Código MPPS" hint="Solo para médicos.">

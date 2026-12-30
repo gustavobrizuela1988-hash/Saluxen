@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { actualizarUsuarioCentro, asignarCentroAUsuario, crearUsuarioCentro } from "@/lib/plataforma-fns";
 import { limpiarCentroCache } from "@/lib/centroActual";
 import { CARGOS, FEATURES, featuresDe, permisosPorCargo } from "@/lib/modulos";
+import { ESPECIALIDADES_BASE } from "@/lib/especialidades";
 
 // El propietario crea y administra las cuentas de un centro cliente:
 // nombre, correo, cargo y código MPPS del profesional.
@@ -18,6 +19,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("Medic2026!");
   const [cargo, setCargo] = useState("Administrador");
+  const [especialidad, setEspecialidad] = useState("");
   const [permisos, setPermisos] = useState(() => permisosPorCargo("Administrador", centro?.modulo));
   const [mpps, setMpps] = useState("");
   const [elegido, setElegido] = useState("");
@@ -41,6 +43,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setNombre("");
       setMpps("");
       setCargo("Administrador");
+      setEspecialidad("");
       setPermisos(permisosPorCargo("Administrador", centro?.modulo));
       setElegido("");
       cargar();
@@ -51,6 +54,8 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const cambiarCargoForm = (nuevoCargo) => {
     setCargo(nuevoCargo);
     setPermisos(permisosPorCargo(nuevoCargo, centro?.modulo));
+    if (/cosmiat|masoterap|estetic/i.test(nuevoCargo)) setEspecialidad("Spa / Centro de Estética");
+    else if (/nutrici/i.test(nuevoCargo)) setEspecialidad("Nutrición");
   };
   const togglePermiso = (feat) => {
     setPermisos((prev) => (prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]));
@@ -74,6 +79,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
           password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
+          especialidad,
           permisos,
           mpps: mpps.trim() || undefined,
           centroId: centro.id,
@@ -202,7 +208,13 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                   ))}
                 </Select>
               </Field>
-              <Field label="Código MPPS" hint="Solo para médicos.">
+              <Field label="Especialidad asignada" hint="Adapta su panel al iniciar sesión.">
+                <Select value={especialidad} onChange={(e) => setEspecialidad(e.target.value)}>
+                  <option value="">Todas / General del centro</option>
+                  {ESPECIALIDADES_BASE.map((esp) => <option key={esp} value={esp}>{esp}</option>)}
+                </Select>
+              </Field>
+              <Field label="Código MPPS" hint="Solo para médicos." className="sm:col-span-2">
                 <TextInput value={mpps} onChange={(e) => setMpps(e.target.value)} placeholder="MPPS 108245" />
               </Field>
               <div className="sm:col-span-2">

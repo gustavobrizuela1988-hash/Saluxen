@@ -2,7 +2,16 @@
 // Cada módulo habilita un conjunto de funciones dentro del CRM del cliente y tiene
 // un precio mensual de referencia que el propietario puede ajustar por centro.
 
-export const TIPOS_CENTRO = ["Consultorio", "Clínica", "Hospital", "Doctor independiente", "Laboratorio", "Otro"];
+export const TIPOS_CENTRO = [
+  "Consultorio",
+  "Clínica",
+  "Hospital",
+  "Spa / Centro de Estética",
+  "Centro de Nutrición",
+  "Doctor independiente",
+  "Laboratorio",
+  "Otro",
+];
 export const ESTADOS_CENTRO = ["Prueba", "Activo", "Suspendido"];
 
 // Funciones del personal dentro de un centro. Se guardan en el campo "cargo"
