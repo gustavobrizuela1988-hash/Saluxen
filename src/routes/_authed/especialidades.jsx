@@ -9,6 +9,7 @@ import { registrarAuditoria } from "@/lib/auditoria";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
 import EspecialidadForm from "@/components/especialidades/EspecialidadForm";
+import CatalogoServiciosPanel from "@/components/especialidades/CatalogoServiciosPanel";
 
 export const Route = createFileRoute("/_authed/especialidades")({ component: Especialidades });
 
@@ -118,6 +119,7 @@ function Especialidades() {
         especialidad={editando}
         onSaved={cargar}
       />
+      <CatalogoServiciosPanel especialidades={lista} onSeeded={cargar} />
     </div>
   );
 }

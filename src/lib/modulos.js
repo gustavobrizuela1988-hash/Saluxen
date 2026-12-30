@@ -7,7 +7,27 @@ export const ESTADOS_CENTRO = ["Prueba", "Activo", "Suspendido"];
 
 // Funciones del personal dentro de un centro. Se guardan en el campo "cargo"
 // del usuario y sirven para identificarlo en las pantallas.
-export const CARGOS = ["Administrador", "Médico", "Recepción", "Enfermería", "Laboratorio", "Imágenes", "Facturación", "Otro"];
+export const CARGOS = [
+  "Administrador",
+  "Médico",
+  "Cosmiatra",
+  "Masoterapeuta",
+  "Esteticista",
+  "Nutricionista",
+  "Recepción",
+  "Enfermería",
+  "Laboratorio",
+  "Imágenes",
+  "Facturación",
+  "Otro",
+];
+
+export const PERMISOS_CLINICOS = {
+  prescribir_medica: "Prescribir récipe médico",
+  emitir_ordenes: "Emitir órdenes médicas/paraclínicos",
+  inyectables_medspa: "Aplicar inyectables MedSpa (toxina, rellenos, PRP)",
+  validar_banderas_rojas: "Validar banderas rojas y contraindicaciones",
+};
 
 export const FEATURES = {
   panel: "Panel ejecutivo",
@@ -73,7 +93,11 @@ export const TODAS_LAS_FEATURES = Array.from(
 
 export const PERMISOS_POR_CARGO = {
   Administrador: TODAS_LAS_FEATURES,
-  Médico: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "ordenes", "tratamientos"],
+  Médico: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "ordenes", "tratamientos", "materiales"],
+  Cosmiatra: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
+  Masoterapeuta: ["panel", "pacientes", "consultas", "agenda"],
+  Esteticista: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
+  Nutricionista: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
   Recepción: ["panel", "pacientes", "agenda", "recordatorios"],
   Enfermería: ["panel", "pacientes", "consultas", "agenda", "recordatorios"],
   Laboratorio: ["panel", "pacientes", "ordenes"],
@@ -81,6 +105,37 @@ export const PERMISOS_POR_CARGO = {
   Facturación: ["panel", "pacientes", "tratamientos", "finanzas"],
   Otro: ["panel", "pacientes", "agenda"],
 };
+
+const CARGOS_PRESCRIBEN = new Set(["Médico", "Administrador"]);
+const CARGOS_SIN_ORDEN_MEDICA = new Set(["Cosmiatra", "Masoterapeuta", "Esteticista", "Nutricionista", "Recepción", "Facturación"]);
+
+export function puedePrescribir(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (Array.isArray(user.permisos_clinicos) && user.permisos_clinicos.includes("prescribir_medica")) {
+    return CARGOS_PRESCRIBEN.has(user.cargo);
+  }
+  return user.cargo === "Médico" || user.cargo === "Administrador";
+}
+
+export function puedeEmitirOrdenes(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (CARGOS_SIN_ORDEN_MEDICA.has(user.cargo)) return false;
+  return user.cargo === "Médico" || user.cargo === "Administrador";
+}
+
+export function puedeInyectables(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return user.cargo === "Médico";
+}
+
+export function puedeValidarBanderasRojas(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return user.cargo === "Médico";
+}
 
 export function permisosPorCargo(cargo, modulo) {
   const base = PERMISOS_POR_CARGO[cargo] || PERMISOS_POR_CARGO.Otro;

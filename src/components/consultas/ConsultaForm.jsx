@@ -16,6 +16,8 @@ import Cie10Picker from "@/components/consultas/Cie10Picker";
 import ExamenesSolicitados from "@/components/consultas/ExamenesSolicitados";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/FormField";
 import { calcIMC, edadDetalle, nextCode, parseCampos, toISODate } from "@/lib/clinica";
+import { useAuth } from "@/lib/AuthContext";
+import { puedeEmitirOrdenes, puedePrescribir } from "@/lib/modulos";
 
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 const txt = (v) => (v === null || v === undefined ? "" : String(v));
@@ -118,6 +120,9 @@ function desdeConsulta(c, plantilla) {
 
 export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const permitePrescribir = puedePrescribir(user);
+  const permiteOrdenes = puedeEmitirOrdenes(user);
   const [pacientes, setPacientes] = useState([]);
   const [medicos, setMedicos] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
@@ -276,6 +281,7 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
         estado_vacunacion: form.estado_vacunacion,
         representante: form.representante,
         campos_personalizados: campos,
+        plantilla_snapshot: original?.plantilla_snapshot || plantilla,
         escalas_aplicadas: escalasConsulta,
         estado: original?.estado || "Finalizada",
       };
@@ -523,9 +529,16 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
           </section>
 
           <section className="surface p-5">
-            <h2 className="mb-3 text-[14px] font-semibold">Plan y órdenes</h2>
+            <h2 className="mb-3 text-[14px] font-semibold">
+              {permitePrescribir ? "Plan y órdenes" : "Indicaciones y seguimiento de sesión"}
+            </h2>
+            {!permitePrescribir && (
+              <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-900">
+                Tu rol (<strong>{user?.cargo || "Terapeuta"}</strong>) no permite prescribir medicamentos ni emitir órdenes médicas o inyectables. Puedes registrar recomendaciones generales de sesión.
+              </div>
+            )}
             <div className="space-y-3">
-              {/pediatr|neonat/i.test(form.especialidad || "") && (
+              {permitePrescribir && /pediatr|neonat/i.test(form.especialidad || "") && (
                 <DosisEnConsulta
                   key={form.paciente_id}
                   paciente={paciente}
@@ -536,18 +549,22 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
                   }
                 />
               )}
-              <Field label="Plan terapéutico (Rp.)">
-                <TextArea rows={5} value={form.plan_terapeutico} onChange={set("plan_terapeutico")} placeholder="1) …" />
-              </Field>
-              <Field label="Indicaciones (Ind.)">
+              {permitePrescribir && (
+                <Field label="Plan terapéutico (Rp.)">
+                  <TextArea rows={5} value={form.plan_terapeutico} onChange={set("plan_terapeutico")} placeholder="1) …" />
+                </Field>
+              )}
+              <Field label={permitePrescribir ? "Indicaciones (Ind.)" : "Recomendaciones y cuidados posteriores"}>
                 <TextArea rows={3} value={form.indicaciones} onChange={set("indicaciones")} />
               </Field>
-              <Field label="Exámenes solicitados" hint="Elija laboratorio o imágenes; se agregan a la orden y al documento.">
-                <ExamenesSolicitados
-                  value={form.examenes_solicitados}
-                  onChange={(v) => setForm((f) => ({ ...f, examenes_solicitados: v }))}
-                />
-              </Field>
+              {permiteOrdenes && (
+                <Field label="Exámenes solicitados" hint="Elija laboratorio o imágenes; se agregan a la orden y al documento.">
+                  <ExamenesSolicitados
+                    value={form.examenes_solicitados}
+                    onChange={(v) => setForm((f) => ({ ...f, examenes_solicitados: v }))}
+                  />
+                </Field>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Días de reposo">
                   <TextInput type="number" value={form.dias_reposo} onChange={set("dias_reposo")} />
