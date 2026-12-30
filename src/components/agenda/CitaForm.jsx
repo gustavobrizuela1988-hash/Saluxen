@@ -120,6 +120,15 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
   const equipos = recursos.filter((r) => r.tipo === "Equipo");
   const zonasHumedas = recursos.filter((r) => r.tipo === "Zona húmeda");
   const srvSel = servicios.find((s) => s.id === form.servicio_id);
+  const medicosCapacitados = useMemo(() => {
+    if (!srvSel?.categoria) return medicos;
+    const fil = medicos.filter(
+      (m) =>
+        Array.isArray(m.areas_capacitacion) &&
+        m.areas_capacitacion.some((a) => a.toLowerCase() === String(srvSel.categoria).toLowerCase())
+    );
+    return fil.length > 0 ? fil : medicos;
+  }, [medicos, srvSel?.categoria]);
 
   const guardar = async (e) => {
     e.preventDefault();
@@ -237,7 +246,7 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
             <Field label="Profesional / Terapeuta / Médico">
               <Select value={form.medico_id} onChange={set("medico_id")}>
                 <option value="">Seleccione…</option>
-                {medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
+                {medicosCapacitados.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
               </Select>
             </Field>
 

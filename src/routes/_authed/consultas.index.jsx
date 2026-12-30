@@ -4,6 +4,9 @@ import { Plus, Stethoscope, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { filtroCentro } from "@/lib/centroActual";
+import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import PageHeader from "@/components/PageHeader";
 import { Button, Select, TextInput } from "@/components/forms/FormField";
 import { fmtFecha } from "@/lib/clinica";
@@ -11,6 +14,9 @@ import { fmtFecha } from "@/lib/clinica";
 export const Route = createFileRoute("/_authed/consultas/")({ component: Consultas });
 
 function Consultas() {
+  const { user } = useAuth();
+  const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
   const [consultas, setConsultas] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -46,15 +52,19 @@ function Consultas() {
   return (
     <div>
       <PageHeader
-        eyebrow="Historia clínica electrónica"
-        title="Consultas"
-        description="Evolución multiespecialidad con signos vitales, diagnóstico CIE-10 y plan terapéutico."
+        eyebrow={ctx.esSpa ? "Sesiones y procedimientos · Spa" : "Historia clínica electrónica"}
+        title={ctx.esSpa ? "Sesiones de Spa / Estética" : "Consultas"}
+        description={
+          ctx.esSpa
+            ? "Historial por sesión de cada cliente, procedimientos realizados, parámetros y especialista."
+            : "Evolución multiespecialidad con signos vitales, diagnóstico CIE-10 y plan terapéutico."
+        }
       >
         <Link
           to="/consultas/nueva"
           className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-sm hover:opacity-90"
         >
-          <Plus className="h-3.5 w-3.5" /> Nueva consulta
+          <Plus className="h-3.5 w-3.5" /> {ctx.esSpa ? "Nueva sesión" : "Nueva consulta"}
         </Link>
       </PageHeader>
 

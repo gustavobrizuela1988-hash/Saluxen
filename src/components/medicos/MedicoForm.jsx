@@ -8,6 +8,19 @@ import { DIAS_ORDEN, resumenHorarios } from "@/lib/horarios";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 
+const AREAS_CAPACITACION = [
+  "Faciales",
+  "Masoterapia clínica",
+  "Drenaje y circulación",
+  "Técnicas orientales y herramientas",
+  "Aparatología",
+  "Recuperación y contraste",
+  "MedSpa (Solo médico)",
+  "Opcionales",
+  "Nutrición",
+  "Consulta médica general",
+];
+
 const VACIO = {
   nombre_completo: "",
   especialidad_principal: "",
@@ -27,6 +40,7 @@ const BLOQUE_VACIO = { dia: "Lunes", inicio: "08:00", fin: "13:00", intervalo: 3
 export default function MedicoForm({ open, onOpenChange, medico, especialidades, onSaved }) {
   const [form, setForm] = useState(VACIO);
   const [horarios, setHorarios] = useState([]);
+  const [areasCapacitacion, setAreasCapacitacion] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -46,6 +60,7 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
         ? medico.horarios_atencion
         : [{ ...BLOQUE_VACIO }]
     );
+    setAreasCapacitacion(Array.isArray(medico?.areas_capacitacion) ? medico.areas_capacitacion : []);
   }, [open, medico]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -65,6 +80,7 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
+        areas_capacitacion: areasCapacitacion,
         colegiatura_mpps: form.colegiatura_mpps,
         consultorio_sede: form.consultorio_sede,
         horarios_atencion: horarios,
@@ -119,6 +135,30 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
           <Field label="Especialidades secundarias" hint="Separadas por coma.">
             <TextInput value={form.especialidades_secundarias} onChange={set("especialidades_secundarias")} />
           </Field>
+          <div className="rounded-xl border border-border bg-secondary/25 p-3">
+            <p className="field-label mb-2">Áreas / Procedimientos en los que está capacitado</p>
+            <div className="flex flex-wrap gap-1.5">
+              {AREAS_CAPACITACION.map((ar) => {
+                const act = areasCapacitacion.includes(ar);
+                return (
+                  <button
+                    key={ar}
+                    type="button"
+                    onClick={() =>
+                      setAreasCapacitacion((prev) =>
+                        prev.includes(ar) ? prev.filter((x) => x !== ar) : [...prev, ar]
+                      )
+                    }
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                      act ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {ar}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Consultorio / sede">
               <TextInput value={form.consultorio_sede} onChange={set("consultorio_sede")} placeholder="Sede Centro" />

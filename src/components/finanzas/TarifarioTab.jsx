@@ -7,7 +7,25 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money } from "@/lib/clinica";
 
-const AREAS = ["General", "Pediatría", "Vacunación", "Ginecología", "Cardiología", "Dermatología", "Odontología", "Laboratorio"];
+const AREAS = [
+  "Faciales",
+  "Masoterapia clínica",
+  "Drenaje y circulación",
+  "Técnicas orientales y herramientas",
+  "Aparatología",
+  "Recuperación y contraste",
+  "MedSpa (Solo médico)",
+  "Manicure / Pedicure / Pestañas / Cejas",
+  "Nutrición",
+  "General",
+  "Pediatría",
+  "Vacunación",
+  "Ginecología",
+  "Cardiología",
+  "Dermatología",
+  "Odontología",
+  "Laboratorio",
+];
 const VACIO = { nombre: "", area: "General", costo_interno: "0", precio: "0", notas: "" };
 
 export default function TarifarioTab() {
@@ -44,7 +62,7 @@ export default function TarifarioTab() {
       toast.success("Precio actualizado.");
     } else {
       await base44.entities.Tarifa.create(await conCentro(payload));
-      toast.success("Tratamiento agregado al tarifario.");
+      toast.success("Procedimiento / tratamiento agregado al tarifario.");
     }
     setOpen(false);
     cargar();
