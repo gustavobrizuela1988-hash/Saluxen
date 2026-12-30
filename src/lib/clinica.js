@@ -15,7 +15,18 @@ export const DOC_TIPOS = {
 
 export const ESTADOS_ORDEN = ["Pendiente", "En Preparación", "Parcial", "Entregado"];
 export const ETAPAS_TRATAMIENTO = ["Cotizado", "En Evaluación", "Aprobado", "En Ejecución", "Finalizado", "Rechazado"];
-export const ESTADOS_CITA = ["Programada", "Confirmada", "Atendida", "Cancelada"];
+export const ESTADOS_CITA = [
+  "Pendiente de confirmación",
+  "Confirmada",
+  "En sala de espera",
+  "En cabina",
+  "Finalizada",
+  "Reprogramada",
+  "No-show",
+  "Programada",
+  "Atendida",
+  "Cancelada",
+];
 
 export function parseFecha(valor) {
   if (!valor) return null;

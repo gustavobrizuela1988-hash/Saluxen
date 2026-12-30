@@ -242,6 +242,41 @@ export default function SegurosComisionesTab({ movimientos = [], tasaDia = 52 })
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Comisiones escalonadas, propinas y liquidación por hora/turno para freelancers */}
+      <section className="surface p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-[14px] font-semibold">
+              <UserCheck className="h-4 w-4 text-primary" /> Comisiones Escalonadas, Propinas y Liquidación Freelancer
+            </h3>
+            <p className="text-[11.5px] text-muted-foreground">
+              Escala: 30% base (servicios), 35% si supera $500/mes, 10% productos/add-ons; propinas 100% aparte para el profesional.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {medicos.map((m) => {
+            const produccion = movimientos
+              .filter((mv) => mv.tipo === "Ingreso" && mv.medico_nombre === m.nombre_completo)
+              .reduce((s, mv) => s + Number(mv.monto || 0), 0);
+            const pct = produccion >= 500 ? 0.35 : 0.3;
+            const comision = produccion * pct;
+            const pagoTurno = Number(m.tarifa_hora || 15) * Number(m.horas_turno || 0);
+            return (
+              <div key={m.id} className="rounded-xl border border-border bg-card p-3 text-[12px] space-y-1">
+                <p className="font-semibold">{m.nombre_completo}</p>
+                <p className="text-[11px] text-muted-foreground">{m.especialidad_principal || "Profesional"}</p>
+                <p>Producción del mes: <strong>${money(produccion)}</strong></p>
+                <p className="text-primary font-semibold">
+                  Comisión ({Math.round(pct * 100)}%): ${money(comision)}
+                  {pagoTurno > 0 ? ` + Turno/h: $${money(pagoTurno)}` : ""}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

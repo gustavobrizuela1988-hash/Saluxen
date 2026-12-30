@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Link2, MessageCircle, Plus, QrCode, AlertTriangle, CalendarPlus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Link2, MessageCircle, Plus, QrCode, AlertTriangle, CalendarPlus, Cpu, Sparkles, Columns3, List } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { centroIdActual, filtroCentro } from "@/lib/centroActual";
 import { googleCalendarUrl, procesarRecordatoriosAutomaticos } from "@/lib/recordatoriosAuto";
+import { crearRecursoPorDefectoSiVacio } from "@/lib/seguridadClinica";
 import { QrLocal } from "@/components/ui/qr-local";
 import PageHeader from "@/components/PageHeader";
 import CitaForm from "@/components/agenda/CitaForm";
+import CabinaModal, { finalizarCitaConDescuento } from "@/components/agenda/CabinaModal";
+import RecursosYProtocolosPanel from "@/components/agenda/RecursosYProtocolosPanel";
 import { Button, Select } from "@/components/forms/FormField";
 import {
-  CENTRO, ESTADOS_CITA, PLANTILLA_WHATSAPP_DEFAULT, fmtFechaLarga, renderPlantilla, toISODate, waLink,
+  CENTRO, ESTADOS_CITA, PLANTILLA_WHATSAPP_DEFAULT, fmtFechaLarga, money, renderPlantilla, toISODate, waLink,
 } from "@/lib/clinica";
 
 export const Route = createFileRoute("/_authed/agenda")({ component: Agenda });
@@ -25,6 +28,10 @@ function Agenda() {
   const [especialidades, setEspecialidades] = useState([]);
   const [config, setConfig] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [recursosOpen, setRecursosOpen] = useState(false);
+  const [cabinaCita, setCabinaCita] = useState(null);
+  const [vista, setVista] = useState("lista");
+  const [recursos, setRecursos] = useState([]);
   const [centroId, setCentroId] = useState("");
   const [mostrarQrCitas, setMostrarQrCitas] = useState(false);
 
@@ -53,6 +60,7 @@ function Agenda() {
 
   useEffect(() => {
     centroIdActual().then((id) => setCentroId(id || ""));
+    crearRecursoPorDefectoSiVacio().then(setRecursos).catch(() => {});
     Promise.all([
       catalogo.pacientes(),
       catalogo.medicos(),
@@ -79,7 +87,12 @@ function Agenda() {
   };
 
   const cambiarEstado = async (cita, estado) => {
-    await base44.entities.Cita.update(cita.id, { estado_cita: estado });
+    if (estado === "Finalizada" || estado === "Atendida") {
+      await finalizarCitaConDescuento(cita, { estado_cita: estado });
+      toast.success("Cita finalizada. Sesiones e insumos procesados.");
+    } else {
+      await base44.entities.Cita.update(cita.id, { estado_cita: estado });
+    }
     cargarCitas();
   };
 
@@ -124,6 +137,9 @@ function Agenda() {
           }}
         >
           <Link2 className="h-3.5 w-3.5" /> Copiar enlace citas 24/7
+        </Button>
+        <Button variant="outline" onClick={() => setRecursosOpen(true)}>
+          <Cpu className="h-3.5 w-3.5" /> Cabinas y Reglas
         </Button>
         <Button onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Nueva cita
@@ -227,6 +243,29 @@ function Agenda() {
           <p className="text-[11px] text-muted-foreground">{citas.length} cita(s) programada(s)</p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-border bg-card p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setVista("lista")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "lista" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              <List className="h-3 w-3" /> Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => setVista("cabina")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "cabina" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              <Columns3 className="h-3 w-3" /> Por Cabina
+            </button>
+            <button
+              type="button"
+              onClick={() => setVista("terapeuta")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "terapeuta" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              <Columns3 className="h-3 w-3" /> Por Terapeuta
+            </button>
+          </div>
           <input
             type="date"
             value={fecha}
@@ -245,6 +284,46 @@ function Agenda() {
           <p className="text-[13px] font-medium">Sin citas para este día</p>
           <Button variant="outline" onClick={() => setFormOpen(true)}>Agendar una cita</Button>
         </div>
+      ) : vista !== "lista" ? (
+        <div className="grid gap-3 overflow-x-auto md:grid-cols-2 xl:grid-cols-4">
+          {(vista === "cabina"
+            ? [...recursos.filter((r) => r.tipo === "Cabina" || r.tipo === "Consultorio" || r.tipo === "Zona húmeda").map((r) => ({ id: r.id, nombre: r.nombre })), { id: "", nombre: "Sin cabina asignada" }]
+            : [...medicos.map((m) => ({ id: m.id, nombre: m.nombre_completo })), { id: "", nombre: "Sin asignar" }]
+          ).map((col) => {
+            const listaCol = citas.filter((c) =>
+              vista === "cabina"
+                ? (col.id ? (c.cabina_id === col.id || c.zona_humeda_id === col.id) : (!c.cabina_id && !c.zona_humeda_id))
+                : (col.id ? c.medico_id === col.id : !c.medico_id)
+            );
+            return (
+              <div key={col.id || "none"} className="rounded-2xl border border-border bg-secondary/30 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[12.5px] font-semibold">{col.nombre}</p>
+                  <span className="rounded-full bg-card px-2 py-0.5 text-[10.5px] font-bold text-primary">{listaCol.length}</span>
+                </div>
+                {listaCol.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border py-6 text-center text-[11px] text-muted-foreground">Disponible</p>
+                ) : (
+                  listaCol.map((c) => (
+                    <div key={c.id} className="rounded-xl border border-border bg-card p-2.5 text-[12px] space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-primary">{c.hora_cita} ({c.duracion_total_min || 45}m)</span>
+                        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">{c.estado_cita}</span>
+                      </div>
+                      <p className="font-semibold">{c.paciente_nombre}</p>
+                      <p className="text-[11px] text-muted-foreground">{c.servicio_nombre || c.especialidad}</p>
+                      <div className="flex gap-1.5 pt-1">
+                        <button type="button" onClick={() => setCabinaCita(c)} className="rounded bg-primary/10 px-2 py-1 text-[10.5px] font-semibold text-primary">
+                          Abrir Cabina
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <ul className="space-y-2.5">
           {citas.map((c) => (
@@ -253,23 +332,40 @@ function Agenda() {
                 <div className="flex min-w-0 items-start gap-3">
                   <div className="rounded-lg bg-secondary px-2.5 py-1.5 text-center">
                     <p className="font-mono text-[13px] font-bold text-primary">{c.hora_cita}</p>
-                    <p className="text-[9px] uppercase text-muted-foreground">{c.tipo_atencion}</p>
+                    <p className="text-[9px] uppercase text-muted-foreground">{c.duracion_total_min ? `${c.duracion_total_min}m` : c.tipo_atencion}</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold">
+                    <p className="flex flex-wrap items-center gap-1.5 truncate text-[13.5px] font-semibold">
                       {c.paciente_nombre}
                       {c.paciente_alergias && <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
+                      {Number(c.anticipo_pagado || 0) > 0 && (
+                        <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Anticipo ${money(c.anticipo_pagado)}
+                        </span>
+                      )}
+                      {c.paquete_sesion_texto && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          {c.paquete_sesion_texto}
+                        </span>
+                      )}
                     </p>
                     <p className="truncate text-[11.5px] text-muted-foreground">
-                      {c.especialidad} · {c.medico_nombre || "Sin médico"}
+                      {c.servicio_nombre || c.especialidad} · {c.medico_nombre || "Sin profesional"}
+                      {c.cabina_nombre ? ` · ${c.cabina_nombre}` : ""}
+                      {c.equipo_nombre ? ` · ${c.equipo_nombre}` : ""}
                     </p>
-                    {c.notas && <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">{c.notas}</p>}
+                    {(c.circuito_notas || c.notas) && (
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">{c.circuito_notas || c.notas}</p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select className="w-[135px]" value={c.estado_cita} onChange={(e) => cambiarEstado(c, e.target.value)}>
+                  <Select className="w-[155px]" value={c.estado_cita} onChange={(e) => cambiarEstado(c, e.target.value)}>
                     {ESTADOS_CITA.map((e) => <option key={e}>{e}</option>)}
                   </Select>
+                  <Button variant="outline" onClick={() => setCabinaCita(c)}>
+                    <Sparkles className="h-3.5 w-3.5 text-primary" /> Cabina
+                  </Button>
                   <Button variant="outline" onClick={() => enviarWhatsApp(c)} disabled={!c.paciente_telefono}>
                     <MessageCircle className="h-3.5 w-3.5" /> {c.recordatorio_enviado ? "Reenviar" : "Enviar WhatsApp"}
                   </Button>
@@ -304,6 +400,17 @@ function Agenda() {
         especialidades={especialidades}
         fecha={fecha}
         onSaved={cargarCitas}
+      />
+      <CabinaModal
+        open={Boolean(cabinaCita)}
+        onOpenChange={(v) => !v && setCabinaCita(null)}
+        cita={cabinaCita}
+        onSaved={cargarCitas}
+      />
+      <RecursosYProtocolosPanel
+        open={recursosOpen}
+        onOpenChange={setRecursosOpen}
+        onUpdated={() => crearRecursoPorDefectoSiVacio().then(setRecursos).catch(() => {})}
       />
     </div>
   );

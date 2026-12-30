@@ -13,6 +13,7 @@ import MovimientoForm from "@/components/finanzas/MovimientoForm";
 import InventarioTab from "@/components/finanzas/InventarioTab";
 import TarifarioTab from "@/components/finanzas/TarifarioTab";
 import SegurosComisionesTab from "@/components/finanzas/SegurosComisionesTab";
+import PaquetesMembresiasTab from "@/components/finanzas/PaquetesMembresiasTab";
 import { fmtFecha, money, toISODate } from "@/lib/clinica";
 import { cn } from "@/lib/utils";
 
@@ -124,6 +125,7 @@ function Finanzas() {
           { id: "movimientos", label: "Ingresos y egresos (USD/Bs)", icon: Wallet },
           { id: "inventario", label: "Inventario, vacunas y descartables", icon: Package },
           { id: "tarifario", label: "Precios y tratamientos editables", icon: Tag },
+          { id: "paquetes", label: "Paquetes, Membresías y Gift Cards", icon: Wallet },
           { id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck },
         ].map((t) => (
           <button
@@ -233,6 +235,7 @@ function Finanzas() {
 
       {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} />}
       {tab === "tarifario" && <TarifarioTab />}
+      {tab === "paquetes" && <PaquetesMembresiasTab tasaDia={Number(tasaDia) || 52} />}
       {tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
 
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}

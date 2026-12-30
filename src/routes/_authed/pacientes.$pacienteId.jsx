@@ -6,6 +6,11 @@ import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import AlergiaBanner from "@/components/AlergiaBanner";
 import AdjuntosClinicos from "@/components/AdjuntosClinicos";
+import AnamnesisEsteticaPanel from "@/components/pacientes/AnamnesisEsteticaPanel";
+import MapaCorporalPanel from "@/components/pacientes/MapaCorporalPanel";
+import ConsentimientosPanel from "@/components/pacientes/ConsentimientosPanel";
+import GaleriaAntesDespues from "@/components/pacientes/GaleriaAntesDespues";
+import Nutricion360Panel from "@/components/pacientes/Nutricion360Panel";
 import PacienteForm from "@/components/pacientes/PacienteForm";
 import SignosVitalesChart from "@/components/pacientes/SignosVitalesChart";
 import { Button, SectionTitle } from "@/components/forms/FormField";
@@ -198,6 +203,16 @@ function FichaPaciente() {
               </div>
             )}
           </div>
+
+          <AnamnesisEsteticaPanel paciente={paciente} onUpdated={setPaciente} />
+          <MapaCorporalPanel pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+          <ConsentimientosPanel
+            pacienteId={paciente.id}
+            pacienteNombre={paciente.nombre_completo}
+            pacienteCedula={paciente.cedula}
+          />
+          <GaleriaAntesDespues pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+          <Nutricion360Panel paciente={paciente} citas={citas} onUpdated={setPaciente} />
         </div>
 
         <div className="space-y-4">
@@ -265,6 +280,16 @@ function FichaPaciente() {
               </ul>
             )}
           </div>
+
+          <AnamnesisEsteticaPanel paciente={paciente} onUpdated={setPaciente} />
+          <MapaCorporalPanel pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+          <ConsentimientosPanel
+            pacienteId={paciente.id}
+            pacienteNombre={paciente.nombre_completo}
+            pacienteCedula={paciente.cedula}
+          />
+          <GaleriaAntesDespues pacienteId={paciente.id} pacienteNombre={paciente.nombre_completo} />
+          <Nutricion360Panel paciente={paciente} citas={citas} onUpdated={setPaciente} />
         </div>
       </div>
 
