@@ -63,8 +63,8 @@ export const MODULOS = {
     precio_anual: 290,
     dias_prueba: 15,
     limites: { usuarios: 3, whatsapp_mes: 300, ia_mes: 150 },
-    resumen: "Un profesional o consultorio pequeño: agenda, historia clínica, equipo y documentos.",
-    features: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "equipo", "finanzas", "ajustes"],
+    resumen: "Un profesional o consultorio pequeño: agenda, historia clínica, equipo, personal y documentos.",
+    features: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "medicos", "equipo", "finanzas", "ajustes"],
   },
   clinica: {
     id: "clinica",

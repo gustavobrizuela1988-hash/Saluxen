@@ -6,6 +6,8 @@ import { base44 } from "@/api/base44Client";
 import { catalogo, invalidarCatalogo } from "@/lib/catalogo";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
 import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
 import DetalleMovimiento from "@/components/finanzas/DetalleMovimiento";
@@ -23,6 +25,8 @@ const mesActual = () => toISODate(new Date()).slice(0, 7);
 
 function Finanzas() {
   const { user } = useAuth();
+  const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
   const [tab, setTab] = useState("movimientos");
   const [mes, setMes] = useState(mesActual);
   const [movimientos, setMovimientos] = useState([]);
@@ -123,10 +127,18 @@ function Finanzas() {
       <div className="mb-4 flex flex-wrap gap-2 border-b border-border pb-3">
         {[
           { id: "movimientos", label: "Ingresos y egresos (USD/Bs)", icon: Wallet },
-          { id: "inventario", label: "Inventario, vacunas y descartables", icon: Package },
-          { id: "tarifario", label: "Precios y tratamientos editables", icon: Tag },
+          {
+            id: "inventario",
+            label: ctx.esSpa ? "Insumos, productos y descartables" : "Inventario, vacunas y descartables",
+            icon: Package,
+          },
+          {
+            id: "tarifario",
+            label: ctx.esSpa ? "Precios de procedimientos Spa" : "Precios y tratamientos editables",
+            icon: Tag,
+          },
           { id: "paquetes", label: "Paquetes, Membresías y Gift Cards", icon: Wallet },
-          { id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck },
+          ...(!ctx.esSpa ? [{ id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck }] : []),
         ].map((t) => (
           <button
             key={t.id}
@@ -233,10 +245,10 @@ function Finanzas() {
         </>
       )}
 
-      {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} />}
-      {tab === "tarifario" && <TarifarioTab />}
+      {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} esSpa={ctx.esSpa} />}
+      {tab === "tarifario" && <TarifarioTab esSpa={ctx.esSpa} esNutricion={ctx.esNutricion} />}
       {tab === "paquetes" && <PaquetesMembresiasTab tasaDia={Number(tasaDia) || 52} />}
-      {tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
+      {!ctx.esSpa && tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
 
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}
     </div>

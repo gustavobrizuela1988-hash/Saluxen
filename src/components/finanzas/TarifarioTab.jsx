@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money } from "@/lib/clinica";
 
-const AREAS = [
+const AREAS_SPA = [
   "Faciales",
   "Masoterapia clínica",
   "Drenaje y circulación",
@@ -16,7 +16,9 @@ const AREAS = [
   "Recuperación y contraste",
   "MedSpa (Solo médico)",
   "Manicure / Pedicure / Pestañas / Cejas",
-  "Nutrición",
+];
+const AREAS_NUTRI = ["Nutrición", "General"];
+const AREAS_MED = [
   "General",
   "Pediatría",
   "Vacunación",
@@ -25,10 +27,13 @@ const AREAS = [
   "Dermatología",
   "Odontología",
   "Laboratorio",
+  ...AREAS_SPA,
+  "Nutrición",
 ];
-const VACIO = { nombre: "", area: "General", costo_interno: "0", precio: "0", notas: "" };
 
-export default function TarifarioTab() {
+export default function TarifarioTab({ esSpa = false, esNutricion = false }) {
+  const AREAS = esSpa ? AREAS_SPA : esNutricion ? AREAS_NUTRI : AREAS_MED;
+  const VACIO = { nombre: "", area: AREAS[0], costo_interno: "0", precio: "0", notas: "" };
   const [tarifas, setTarifas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [open, setOpen] = useState(false);
@@ -78,7 +83,9 @@ export default function TarifarioTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12.5px] text-muted-foreground">
-          Define y edita los precios de consultas, procedimientos, vacunas y tratamientos por especialidad.
+          {esSpa
+            ? "Define y edita los precios de cada procedimiento de Spa por área."
+            : "Define y edita los precios de consultas, procedimientos, vacunas y tratamientos por especialidad."}
         </p>
         <Button onClick={() => { setEditando(null); setForm(VACIO); setOpen(true); }}>
           <Plus className="h-3.5 w-3.5" /> Nuevo precio / tratamiento

@@ -8,8 +8,10 @@ import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money, toISODate } from "@/lib/clinica";
 import { cn } from "@/lib/utils";
 
-const TIPOS_INSUMO = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
-const AREAS_INSUMO = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "General"];
+const TIPOS_INSUMO_MED = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
+const AREAS_INSUMO_MED = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "General"];
+const TIPOS_INSUMO_SPA = ["Producto facial/corporal", "Aceite / Esencia", "Descartable", "Insumo de cabina", "Producto uso en casa"];
+const AREAS_INSUMO_SPA = ["Faciales", "Masoterapia clínica", "Drenaje y circulación", "Aparatología", "Recuperación y contraste", "MedSpa", "Cabina general"];
 
 const VACIO = {
   nombre: "",
@@ -24,7 +26,9 @@ const VACIO = {
   proveedor: "",
 };
 
-export default function InventarioTab({ onMovimientoCreado }) {
+export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
+  const TIPOS_INSUMO = esSpa ? TIPOS_INSUMO_SPA : TIPOS_INSUMO_MED;
+  const AREAS_INSUMO = esSpa ? AREAS_INSUMO_SPA : AREAS_INSUMO_MED;
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [filtroTipo, setFiltroTipo] = useState("");
@@ -49,7 +53,7 @@ export default function InventarioTab({ onMovimientoCreado }) {
 
   const abrirNuevo = () => {
     setEditando(null);
-    setForm(VACIO);
+    setForm({ ...VACIO, tipo: TIPOS_INSUMO[0], area: AREAS_INSUMO[0] });
     setOpen(true);
   };
 

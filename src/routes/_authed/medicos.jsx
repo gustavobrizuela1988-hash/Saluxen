@@ -1,86 +1,192 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Pencil, Plus, Stethoscope } from "lucide-react";
+import { Clock, LogIn, LogOut, Pencil, Plus, Stethoscope } from "lucide-react";
+import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { filtroCentro } from "@/lib/centroActual";
+import { conCentro, filtroCentro } from "@/lib/centroActual";
+import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import PageHeader from "@/components/PageHeader";
 import MedicoForm from "@/components/medicos/MedicoForm";
 import { Button } from "@/components/forms/FormField";
-import { money } from "@/lib/clinica";
+import { money, toISODate } from "@/lib/clinica";
 
 export const Route = createFileRoute("/_authed/medicos")({ component: Medicos });
 
 function Medicos() {
+  const { user } = useAuth();
+  const { centro } = useCentroActivo();
+  const ctx = obtenerContextoPanel({ user, centro });
   const [medicos, setMedicos] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
+  const [sesiones, setSesiones] = useState([]);
+  const [asistencias, setAsistencias] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
   const [editar, setEditar] = useState(null);
 
+  const hoy = toISODate(new Date());
+
   const cargar = async () => {
     const f = await filtroCentro();
-    const [m, e] = await Promise.all([
+    const [m, e, cons, asist] = await Promise.all([
       base44.entities.Medico.filter(f, { sort: "nombre_completo", limit: 100 }),
       base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 }),
+      base44.entities.Consulta.filter(f, { sort: "-fecha_consulta", limit: 300 }),
+      base44.entities.AsistenciaPersonal.filter({ ...f, fecha: hoy }, { limit: 100 }),
     ]);
     setMedicos(m?.items || []);
     setEspecialidades(e?.items || []);
+    setSesiones(cons?.items || []);
+    setAsistencias(asist?.items || []);
   };
 
   useEffect(() => {
     cargar();
   }, []);
 
+  const marcarAsistencia = async (medico, tipo) => {
+    const hora = new Date().toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" });
+    const existente = asistencias.find((a) => a.medico_id === medico.id);
+    if (existente) {
+      const patch = tipo === "entrada" ? { hora_entrada: hora } : { hora_salida: hora };
+      await base44.entities.AsistenciaPersonal.update(existente.id, patch);
+      setAsistencias((prev) => prev.map((a) => (a.id === existente.id ? { ...a, ...patch } : a)));
+    } else {
+      const creado = await base44.entities.AsistenciaPersonal.create(
+        await conCentro({
+          medico_id: medico.id,
+          medico_nombre: medico.nombre_completo,
+          fecha: hoy,
+          hora_entrada: tipo === "entrada" ? hora : "",
+          hora_salida: tipo === "salida" ? hora : "",
+        })
+      );
+      setAsistencias((prev) => [...prev, creado]);
+    }
+    toast.success(`${tipo === "entrada" ? "Llegada" : "Salida"} registrada para ${medico.nombre_completo} (${hora}).`);
+  };
+
   return (
     <div>
       <PageHeader
-        eyebrow="Staff y sedes"
-        title="Médicos"
-        description="Especialidades, colegiatura MPPS, sede, horario y tarifa de cada profesional."
+        eyebrow={ctx.esSpa ? "Control de personal y áreas · Spa" : "Staff y sedes"}
+        title={ctx.esSpa ? "Personal y Terapeutas" : "Médicos"}
+        description={
+          ctx.esSpa
+            ? "Áreas capacitadas, control de hora de llegada/salida y conteo de procedimientos realizados por cada trabajador."
+            : "Especialidades, colegiatura MPPS, sede, horario y tarifa de cada profesional."
+        }
       >
         <Button onClick={() => { setEditar(null); setFormOpen(true); }}>
-          <Plus className="h-3.5 w-3.5" /> Nuevo médico
+          <Plus className="h-3.5 w-3.5" /> {ctx.esSpa ? "Agregar especialista / terapeuta" : "Nuevo médico"}
         </Button>
       </PageHeader>
 
       {medicos.length === 0 ? (
         <div className="surface flex flex-col items-center gap-2 px-4 py-14 text-center">
           <Stethoscope className="h-7 w-7 text-muted-foreground/50" />
-          <p className="text-[13px] font-medium">Sin médicos registrados</p>
+          <p className="text-[13px] font-medium">
+            {ctx.esSpa ? "Sin especialistas o terapeutas registrados" : "Sin médicos registrados"}
+          </p>
           <Button variant="outline" onClick={() => setFormOpen(true)}>Registrar el primero</Button>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {medicos.map((m) => (
-            <div key={m.id} className="surface p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-semibold">{m.nombre_completo}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{m.especialidad_principal}</p>
+          {medicos.map((m) => {
+            const hechas = sesiones.filter(
+              (s) => s.medico_id === m.id || s.medico_nombre === m.nombre_completo
+            );
+            const porArea = hechas.reduce((acc, s) => {
+              const k = s.area_procedimiento || s.tipo_atencion || s.especialidad || "Sesión";
+              acc[k] = (acc[k] || 0) + 1;
+              return acc;
+            }, {});
+            const asist = asistencias.find((a) => a.medico_id === m.id);
+
+            return (
+              <div key={m.id} className="surface p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-semibold">{m.nombre_completo}</p>
+                    <p className="text-[11.5px] text-muted-foreground">
+                      {m.especialidad_principal || (ctx.esSpa ? "Especialista Spa" : "General")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => { setEditar(m); setFormOpen(true); }}
+                    className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-secondary"
+                    aria-label="Editar profesional"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                <button
-                  onClick={() => { setEditar(m); setFormOpen(true); }}
-                  className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-secondary"
-                  aria-label="Editar médico"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
+
+                {(m.areas_capacitacion || []).length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {m.areas_capacitacion.map((ar) => (
+                      <span key={ar} className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                        {ar}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <dl className="space-y-1 text-[11.5px] text-muted-foreground">
+                  {!ctx.esSpa && (
+                    <div className="flex justify-between gap-2"><dt>MPPS</dt><dd className="font-medium text-foreground/80">{m.colegiatura_mpps || "—"}</dd></div>
+                  )}
+                  <div className="flex justify-between gap-2"><dt>Horario</dt><dd className="font-medium text-foreground/80">{m.horario || "—"}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Teléfono</dt><dd className="font-medium text-foreground/80">{m.telefono || "—"}</dd></div>
+                  <div className="flex justify-between gap-2">
+                    <dt>Procedimientos realizados</dt>
+                    <dd className="font-bold text-primary">{hechas.length}</dd>
+                  </div>
+                </dl>
+
+                {Object.keys(porArea).length > 0 && (
+                  <div className="rounded-lg bg-secondary/40 p-2 text-[10.5px] space-y-0.5">
+                    <p className="font-semibold text-foreground/80">Detalle por área / procedimiento:</p>
+                    {Object.entries(porArea).slice(0, 4).map(([k, cnt]) => (
+                      <div key={k} className="flex justify-between">
+                        <span className="truncate">{k}</span>
+                        <strong>{cnt}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Control de llegada y salida */}
+                <div className="rounded-xl border border-border bg-secondary/25 p-2.5 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold flex items-center gap-1">
+                      <Clock className="h-3 w-3 text-primary" /> Asistencia hoy ({hoy})
+                    </span>
+                    <span className="text-muted-foreground">
+                      {asist?.hora_entrada ? `Ent: ${asist.hora_entrada}` : "Sin entrada"}
+                      {asist?.hora_salida ? ` · Sal: ${asist.hora_salida}` : ""}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => marcarAsistencia(m, "entrada")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 font-semibold text-emerald-700 hover:bg-emerald-500/20"
+                    >
+                      <LogIn className="h-3 w-3" /> Llegada
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => marcarAsistencia(m, "salida")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 font-semibold text-amber-800 hover:bg-amber-500/20"
+                    >
+                      <LogOut className="h-3 w-3" /> Salida
+                    </button>
+                  </div>
+                </div>
               </div>
-              <dl className="mt-3 space-y-1 text-[11.5px] text-muted-foreground">
-                <div className="flex justify-between gap-2"><dt>MPPS</dt><dd className="font-medium text-foreground/80">{m.colegiatura_mpps || "—"}</dd></div>
-                <div className="flex justify-between gap-2"><dt>Sede</dt><dd className="font-medium text-foreground/80">{m.consultorio_sede || "—"}</dd></div>
-                <div className="flex justify-between gap-2"><dt>Horario</dt><dd className="font-medium text-foreground/80">{m.horario || "—"}</dd></div>
-                <div className="flex justify-between gap-2"><dt>Teléfono</dt><dd className="font-medium text-foreground/80">{m.telefono || "—"}</dd></div>
-                <div className="flex justify-between gap-2"><dt>Tarifa</dt><dd className="font-semibold text-primary">${money(m.tarifa_consulta)}</dd></div>
-              </dl>
-              {(m.especialidades_secundarias || []).length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                  {m.especialidades_secundarias.map((s) => (
-                    <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium">{s}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

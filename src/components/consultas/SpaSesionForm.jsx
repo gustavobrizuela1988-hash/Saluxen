@@ -241,14 +241,39 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
                 <div className="sm:col-span-2"><AlergiaBanner alergias={paciente.alergias_criticas} compact /></div>
               )}
 
-              <Field label="Procedimiento a realizar" className="sm:col-span-2">
+              <Field label="1. Área de Spa">
+                <Select
+                  value={form.area_procedimiento}
+                  onChange={(e) => {
+                    const nuevaArea = e.target.value;
+                    const deArea = servicios.filter((s) => (s.categoria || "General") === nuevaArea);
+                    const primero = deArea[0];
+                    setForm((f) => ({
+                      ...f,
+                      area_procedimiento: nuevaArea,
+                      procedimiento: primero?.nombre || "",
+                      precio_procedimiento: primero ? String(primero.precio ?? 0) : f.precio_procedimiento,
+                      insumos_usados: primero?.insumos || "",
+                    }));
+                  }}
+                >
+                  <option value="">Todas las áreas</option>
+                  {Array.from(new Set(servicios.map((s) => s.categoria || "General"))).map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field label="2. Procedimiento a realizar">
                 <Select value={form.procedimiento} onChange={(e) => seleccionarProcedimiento(e.target.value)}>
                   <option value="">Seleccione un procedimiento…</option>
-                  {servicios.map((s) => (
-                    <option key={s.nombre} value={s.nombre}>
-                      {s.categoria ? `[${s.categoria}] ` : ""}{s.nombre} — ${money(s.precio)}
-                    </option>
-                  ))}
+                  {servicios
+                    .filter((s) => !form.area_procedimiento || (s.categoria || "General") === form.area_procedimiento)
+                    .map((s) => (
+                      <option key={s.nombre} value={s.nombre}>
+                        {s.nombre} (${money(s.precio)})
+                      </option>
+                    ))}
                 </Select>
               </Field>
 
