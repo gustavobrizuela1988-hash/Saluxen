@@ -122,13 +122,19 @@ function desdeConsulta(c, plantilla) {
 }
 
 export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const { centro } = useCentroActivo();
+  const { centro, cargando } = useCentroActivo();
   const ctx = obtenerContextoPanel({ user, centro });
+  if (cargando) return <div className="h-40 animate-pulse rounded-2xl bg-secondary/60" />;
   if (ctx.esSpa) {
     return <SpaSesionForm consultaId={consultaId} pacienteId={pacienteId} />;
   }
+  return <ConsultaClinicaForm consultaId={consultaId} pacienteId={pacienteId} />;
+}
+
+function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const permitePrescribir = puedePrescribir(user);
   const permiteOrdenes = puedeEmitirOrdenes(user);
   const [pacientes, setPacientes] = useState([]);

@@ -112,7 +112,11 @@ function Consultas() {
                     <span className="text-[11px] text-muted-foreground">{c.paciente_cedula} · {c.paciente_edad}</span>
                   </span>
                   <span className="min-w-0 text-[12px] text-muted-foreground">
-                    <span className="block truncate">{c.diagnostico_cie10 ? `${c.diagnostico_cie10} · ` : ""}{c.diagnostico_descripcion || "Sin diagnóstico"}</span>
+                    <span className="block truncate">
+                      {ctx.esSpa
+                        ? `${c.procedimiento_realizado || c.tipo_atencion || "Sesión Spa"}${c.sesion_numero ? ` · Sesión #${c.sesion_numero}` : ""}`
+                        : `${c.diagnostico_cie10 ? `${c.diagnostico_cie10} · ` : ""}${c.diagnostico_descripcion || "Sin diagnóstico"}`}
+                    </span>
                     <span className="text-[11px]">{c.medico_nombre}</span>
                   </span>
                   <span className="rounded-full bg-secondary px-2 py-0.5 text-center text-[10.5px] font-semibold text-secondary-foreground lg:justify-self-start">
