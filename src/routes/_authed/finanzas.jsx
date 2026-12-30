@@ -161,9 +161,13 @@ function Finanzas() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control financiero e inventario clínico"
-        title="Ingresos, egresos e inventario"
-        description="Control de caja, costos, gastos, precios editables de tratamientos y stock de medicinas, descartables y vacunas con vencimiento."
+        eyebrow={ctx.esSpa ? "Control financiero e inventario · Spa" : "Control financiero e inventario clínico"}
+        title={ctx.esSpa ? "Caja, Pagos e Inventario" : "Ingresos, egresos e inventario"}
+        description={
+          ctx.esSpa
+            ? "Control de caja, pagos, créditos, precios editables de procedimientos e inventario de insumos."
+            : "Control de caja, costos, gastos, precios editables de tratamientos y stock de medicinas, descartables y vacunas con vencimiento."
+        }
       >
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -368,7 +372,7 @@ function Finanzas() {
       {!ctx.esSpa && tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
 
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}
-      {detalle && <DetalleMovimiento movimiento={detalle} open={!!detalle} onOpenChange={(v) => !v && setDetalle(null)} />}
+      {detalle && <DetalleMovimiento movimiento={detalle} open={!!detalle} onClose={() => setDetalle(null)} />}
 
       <Dialog open={!!cobroItem} onOpenChange={(v) => !v && setCobroItem(null)}>
         <DialogContent className="sm:max-w-md">

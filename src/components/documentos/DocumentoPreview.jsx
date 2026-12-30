@@ -4,12 +4,14 @@ import { Printer } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { base44 } from "@/api/base44Client";
 import { catalogo } from "@/lib/catalogo";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import DocLayout from "@/components/documentos/DocLayout";
 import CuerpoDocumento from "@/components/documentos/CuerpoDocumento";
 import { camposEspecialidad } from "@/lib/camposConsulta";
 import { DOC_TIPOS, toISODate } from "@/lib/clinica";
 
 export default function DocumentoPreview({ consultaId, tipo, open, onOpenChange }) {
+  const { centro: centroActivo } = useCentroActivo();
   const [consulta, setConsulta] = useState(null);
   const [config, setConfig] = useState(null);
 
@@ -45,12 +47,17 @@ export default function DocumentoPreview({ consultaId, tipo, open, onOpenChange 
   }, [open, consultaId, tipo]);
 
   const conCampos = consulta ? { ...consulta, __campos: camposEspecialidad(consulta) } : null;
+  const esSpa =
+    /spa|est[eé]tica/i.test(consulta?.especialidad || "") ||
+    (Array.isArray(consulta?.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[900px] gap-0 p-0">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
-          <DialogTitle className="text-[15px]">{DOC_TIPOS[tipo]?.label || "Documento"}</DialogTitle>
+          <DialogTitle className="text-[15px]">
+            {esSpa ? "Comprobante / Recibo de Sesión" : DOC_TIPOS[tipo]?.label || "Documento"}
+          </DialogTitle>
           <p className="text-[11.5px] text-muted-foreground">
             {consulta ? `${consulta.id_consulta} · ${consulta.paciente_nombre} · tamaño carta` : "Cargando documento…"}
           </p>
@@ -72,7 +79,7 @@ export default function DocumentoPreview({ consultaId, tipo, open, onOpenChange 
 
         <div className="max-h-[70vh] overflow-auto bg-secondary/40 p-4">
           {conCampos ? (
-            <DocLayout consulta={consulta} config={config} tipo={tipo}>
+            <DocLayout consulta={consulta} config={config} centroActivo={centroActivo} tipo={tipo}>
               <CuerpoDocumento consulta={conCampos} tipo={tipo} />
             </DocLayout>
           ) : (

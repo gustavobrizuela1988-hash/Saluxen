@@ -17,6 +17,7 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
     direccion: config?.direccion || CENTRO.direccion,
   };
   const acento = config?.color_primario || "#12736b";
+  const logoDoc = config?.logo_recibo_url || (esSpa && /clinica-demo/i.test(config?.logo_url || "") ? "" : config?.logo_url);
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
   const origin = typeof window !== "undefined" ? window.location.origin : "https://Saluxen-353v.vercel.app";
@@ -30,9 +31,9 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
       style={{ width: "8.5in", minHeight: "11in", padding: "0.5in 0.55in", boxShadow: "0 24px 60px -30px rgba(15,42,45,.45)" }}
     >
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-        {config?.logo_url ? (
+        {logoDoc ? (
           <img
-            src={config.logo_url}
+            src={logoDoc}
             alt="Marca de agua"
             className="h-[3.8in] w-[3.8in] object-contain opacity-[0.07]"
           />
@@ -44,8 +45,8 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
       <header className="relative">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            {config?.logo_url ? (
-              <img src={config.logo_url} alt="Logo institucional" style={{ height: 54, width: 54, objectFit: "contain" }} />
+            {logoDoc ? (
+              <img src={logoDoc} alt="Logo institucional" style={{ height: 54, width: 54, objectFit: "contain" }} />
             ) : (
               <BrandMark className="h-[54px] w-[54px]" />
             )}
