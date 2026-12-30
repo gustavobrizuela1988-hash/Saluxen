@@ -6,17 +6,11 @@ import { conCentro, centroIdActual } from "@/lib/centroActual";
 import { asegurarEspecialidadCentro } from "@/lib/especialidades";
 import { DIAS_ORDEN, resumenHorarios } from "@/lib/horarios";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AREAS_SPA_CATALOGO } from "@/lib/especialidades";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 
 const AREAS_CAPACITACION = [
-  "Faciales",
-  "Masoterapia clínica",
-  "Drenaje y circulación",
-  "Técnicas orientales y herramientas",
-  "Aparatología",
-  "Recuperación y contraste",
-  "MedSpa (Solo médico)",
-  "Opcionales",
+  ...AREAS_SPA_CATALOGO,
   "Nutrición",
   "Consulta médica general",
 ];

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, CalendarDays, History, Save, Sparkles, Tag } from "lucide-react";
+import { ArrowLeft, CalendarDays, History, Plus, Save, Sparkles, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, invalidarCatalogo } from "@/lib/catalogo";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { SERVICIOS_INICIALES_CATALOGO } from "@/lib/especialidades";
+import { AREAS_SPA_CATALOGO, SERVICIOS_INICIALES_CATALOGO } from "@/lib/especialidades";
 import { registrarAuditoria } from "@/lib/auditoria";
 import PageHeader from "@/components/PageHeader";
 import AlergiaBanner from "@/components/AlergiaBanner";
@@ -22,14 +22,15 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
+  const [areaSel, setAreaSel] = useState(AREAS_SPA_CATALOGO[0]);
+  const [procSel, setProcSel] = useState("");
+  const [procedimientosLista, setProcedimientosLista] = useState([]);
+
   const [form, setForm] = useState({
     paciente_id: pacienteId || "",
-    procedimiento: "",
-    area_procedimiento: "",
     medico_id: "",
     por_preferencia_cliente: false,
     fecha_consulta: toISODate(new Date()),
-    precio_procedimiento: "",
     zona_trabajada: "",
     intensidad: "Media",
     parametros: "",
@@ -49,19 +50,17 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
       setPacientes(p || []);
       setMedicos(m || []);
       const srvSpa = (srvPage?.items || []).filter(
-        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|medspa/i.test(`${s.especialidad} ${s.categoria}`)
+        (s) => s.activo !== false && /spa|est[eé]tica|facial|masoterap|drenaje|aparat|manicure|pesta|depil|estética médica/i.test(`${s.especialidad} ${s.categoria}`)
       );
       const fallback = SERVICIOS_INICIALES_CATALOGO.filter((s) => s.especialidad === "Spa / Centro de Estética");
       const lista = srvSpa.length > 0 ? srvSpa : fallback;
       setServicios(lista);
-      if (lista[0] && !consultaId) {
-        setForm((prev) => ({
-          ...prev,
-          procedimiento: prev.procedimiento || lista[0].nombre,
-          area_procedimiento: prev.area_procedimiento || lista[0].categoria || "",
-          precio_procedimiento: prev.precio_procedimiento || String(lista[0].precio ?? 40),
-          insumos_usados: prev.insumos_usados || lista[0].insumos || "",
-        }));
+      const primero = lista.find((s) => s.categoria === AREAS_SPA_CATALOGO[0]) || lista[0];
+      if (primero && !consultaId) {
+        setAreaSel(primero.categoria || AREAS_SPA_CATALOGO[0]);
+        setProcSel(primero.nombre);
+        setProcedimientosLista([{ nombre: primero.nombre, area: primero.categoria || "Spa", precio: Number(primero.precio || 0) }]);
+        setForm((prev) => ({ ...prev, insumos_usados: primero.insumos || "" }));
       }
     })();
   }, [consultaId]);
@@ -70,14 +69,18 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
     if (!consultaId) return;
     base44.entities.Consulta.get(consultaId).then((c) => {
       if (!c) return;
+      const listaCargada =
+        Array.isArray(c.procedimientos_lista) && c.procedimientos_lista.length > 0
+          ? c.procedimientos_lista
+          : c.procedimiento_realizado
+            ? [{ nombre: c.procedimiento_realizado, area: c.area_procedimiento || "Spa", precio: Number(c.precio_procedimiento || 0) }]
+            : [];
+      setProcedimientosLista(listaCargada);
       setForm({
         paciente_id: c.paciente_id || "",
-        procedimiento: c.tipo_atencion || c.procedimiento_realizado || "",
-        area_procedimiento: c.area_procedimiento || "",
         medico_id: c.medico_id || "",
         por_preferencia_cliente: Boolean(c.por_preferencia_cliente),
         fecha_consulta: String(c.fecha_consulta || toISODate(new Date())).slice(0, 10),
-        precio_procedimiento: String(c.precio_procedimiento ?? ""),
         zona_trabajada: c.zona_trabajada || "",
         intensidad: c.intensidad || "Media",
         parametros: c.parametros || "",
@@ -100,35 +103,64 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const seleccionarProcedimiento = (nombreProc) => {
-    const srv = servicios.find((s) => s.nombre === nombreProc);
-    setForm((f) => ({
-      ...f,
-      procedimiento: nombreProc,
-      area_procedimiento: srv?.categoria || f.area_procedimiento,
-      precio_procedimiento: srv ? String(srv.precio ?? 0) : f.precio_procedimiento,
-      insumos_usados: srv?.insumos || f.insumos_usados,
-    }));
+  const areasDisponibles = useMemo(() => {
+    const setA = new Set([...AREAS_SPA_CATALOGO, ...servicios.map((s) => s.categoria).filter(Boolean)]);
+    return Array.from(setA);
+  }, [servicios]);
+
+  const procedimientosDeArea = useMemo(
+    () => servicios.filter((s) => !areaSel || (s.categoria || "General") === areaSel),
+    [servicios, areaSel]
+  );
+
+  const agregarProcedimiento = (nombreCustom = "") => {
+    const nom = nombreCustom || procSel;
+    if (!nom) return;
+    if (procedimientosLista.some((x) => x.nombre === nom)) {
+      toast.info(`"${nom}" ya está agregado a esta sesión.`);
+      return;
+    }
+    const srv = servicios.find((s) => s.nombre === nom);
+    setProcedimientosLista((prev) => [
+      ...prev,
+      {
+        nombre: nom,
+        area: srv?.categoria || areaSel || "Spa",
+        precio: Number(srv?.precio || 0),
+      },
+    ]);
+    if (srv?.insumos) {
+      setForm((f) => ({
+        ...f,
+        insumos_usados: [f.insumos_usados, srv.insumos].filter(Boolean).join(", "),
+      }));
+    }
   };
 
+  const cambiarPrecioItem = (idx, val) => {
+    setProcedimientosLista((prev) =>
+      prev.map((x, i) => (i === idx ? { ...x, precio: Number(val || 0) } : x))
+    );
+  };
+
+  const quitarItem = (idx) => {
+    setProcedimientosLista((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const areasActivas = Array.from(new Set(procedimientosLista.map((p) => p.area).filter(Boolean)));
+
   const especialistasFiltrados = useMemo(() => {
-    if (verTodosEspecialistas || !form.area_procedimiento) return medicos;
+    if (verTodosEspecialistas || areasActivas.length === 0) return medicos;
     const capacitados = medicos.filter(
       (m) =>
         Array.isArray(m.areas_capacitacion) &&
-        m.areas_capacitacion.some((a) => a.toLowerCase() === form.area_procedimiento.toLowerCase())
+        m.areas_capacitacion.some((a) => areasActivas.some((ar) => ar.toLowerCase() === a.toLowerCase()))
     );
     return capacitados.length > 0 ? capacitados : medicos;
-  }, [medicos, form.area_procedimiento, verTodosEspecialistas]);
+  }, [medicos, areasActivas, verTodosEspecialistas]);
 
-  const historialProcedimiento = useMemo(() => {
-    if (!form.procedimiento) return sesionesPrevias;
-    return sesionesPrevias.filter(
-      (s) => (s.tipo_atencion || s.procedimiento_realizado) === form.procedimiento
-    );
-  }, [sesionesPrevias, form.procedimiento]);
-
-  const numeroSesion = (historialProcedimiento?.length || 0) + 1;
+  const totalSesion = procedimientosLista.reduce((s, p) => s + Number(p.precio || 0), 0);
+  const numeroSesion = (sesionesPrevias?.length || 0) + 1;
   const paciente = pacientes.find((p) => p.id === form.paciente_id);
 
   const guardar = async (e) => {
@@ -137,8 +169,8 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
       setError("Seleccione un cliente.");
       return;
     }
-    if (!form.procedimiento.trim()) {
-      setError("Seleccione o escriba el procedimiento de Spa.");
+    if (procedimientosLista.length === 0) {
+      setError("Agrega al menos un procedimiento para registrar la sesión.");
       return;
     }
     setGuardando(true);
@@ -146,7 +178,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
     try {
       const medico = medicos.find((m) => m.id === form.medico_id);
       const idConsulta = await nextCode("Consulta", "id_consulta", "SES-");
-      const precio = Number(form.precio_procedimiento || 0);
+      const nombresResumen = procedimientosLista.map((p) => p.nombre).join(" + ");
       const payload = {
         id_consulta: idConsulta,
         paciente_id: form.paciente_id,
@@ -157,12 +189,13 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
         medico_id: form.medico_id,
         medico_nombre: medico?.nombre_completo || "",
         especialidad: "Spa / Centro de Estética",
-        tipo_atencion: form.procedimiento.trim(),
-        procedimiento_realizado: form.procedimiento.trim(),
-        area_procedimiento: form.area_procedimiento,
+        tipo_atencion: nombresResumen,
+        procedimiento_realizado: nombresResumen,
+        area_procedimiento: areasActivas.join(", "),
+        procedimientos_lista: procedimientosLista,
         por_preferencia_cliente: Boolean(form.por_preferencia_cliente),
         sesion_numero: numeroSesion,
-        precio_procedimiento: precio,
+        precio_procedimiento: totalSesion,
         zona_trabajada: form.zona_trabajada,
         intensidad: form.intensidad,
         parametros: form.parametros,
@@ -177,21 +210,21 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
         toast.success("Sesión actualizada.");
       } else {
         const creada = await base44.entities.Consulta.create(await conCentro(payload));
-        if (precio > 0) {
+        if (totalSesion > 0) {
           await base44.entities.Movimiento.create(
             await conCentro({
               fecha: form.fecha_consulta,
               tipo: "Ingreso",
               categoria: "Procedimiento Spa",
-              concepto: `${form.procedimiento} (Sesión #${numeroSesion}) · ${paciente?.nombre_completo || ""}`,
-              monto: precio,
+              concepto: `${nombresResumen} (Sesión #${numeroSesion}) · ${paciente?.nombre_completo || ""}`,
+              monto: totalSesion,
               paciente_nombre: paciente?.nombre_completo || "",
               medico_nombre: medico?.nombre_completo || "",
               referencia: idConsulta,
             })
           );
         }
-        await registrarAuditoria("Sesión Spa", "Crear", `${form.procedimiento} · ${paciente?.nombre_completo}`, creada?.id);
+        await registrarAuditoria("Sesión Spa", "Crear", `${nombresResumen} · ${paciente?.nombre_completo}`, creada?.id);
         toast.success(`Sesión #${numeroSesion} registrada correctamente.`);
       }
       invalidarCatalogo();
@@ -211,8 +244,8 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
 
       <PageHeader
         eyebrow="Spa / Centro de Estética"
-        title={consultaId ? "Editar sesión de Spa" : "Registrar sesión / procedimiento"}
-        description="Selecciona el procedimiento, especialista capacitado, precio editable y lleva el historial por sesión."
+        title={consultaId ? "Editar sesión de Spa" : "Registrar sesión / procedimientos"}
+        description="Elige uno o varios procedimientos (ej. Manicure + Pedicure + Cejas), especialista y precios editables."
       >
         <Link
           to="/especialidades"
@@ -224,10 +257,11 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <section className="surface p-5 space-y-3">
+          <section className="surface p-5 space-y-4">
             <h2 className="text-[14px] font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" /> Cliente, Procedimiento y Especialista
+              <Sparkles className="h-4 w-4 text-primary" /> Cliente y Procedimientos (Selección múltiple)
             </h2>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cliente" className="sm:col-span-2">
                 <Select value={form.paciente_id} onChange={set("paciente_id")}>
@@ -241,43 +275,77 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
                 <div className="sm:col-span-2"><AlergiaBanner alergias={paciente.alergias_criticas} compact /></div>
               )}
 
-              <Field label="1. Área de Spa">
+              <Field label="1. Área del Spa">
                 <Select
-                  value={form.area_procedimiento}
+                  value={areaSel}
                   onChange={(e) => {
-                    const nuevaArea = e.target.value;
-                    const deArea = servicios.filter((s) => (s.categoria || "General") === nuevaArea);
-                    const primero = deArea[0];
-                    setForm((f) => ({
-                      ...f,
-                      area_procedimiento: nuevaArea,
-                      procedimiento: primero?.nombre || "",
-                      precio_procedimiento: primero ? String(primero.precio ?? 0) : f.precio_procedimiento,
-                      insumos_usados: primero?.insumos || "",
-                    }));
+                    const a = e.target.value;
+                    setAreaSel(a);
+                    const p = servicios.find((s) => (s.categoria || "General") === a);
+                    setProcSel(p?.nombre || "");
                   }}
                 >
-                  <option value="">Todas las áreas</option>
-                  {Array.from(new Set(servicios.map((s) => s.categoria || "General"))).map((cat) => (
+                  {areasDisponibles.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </Select>
               </Field>
 
-              <Field label="2. Procedimiento a realizar">
-                <Select value={form.procedimiento} onChange={(e) => seleccionarProcedimiento(e.target.value)}>
-                  <option value="">Seleccione un procedimiento…</option>
-                  {servicios
-                    .filter((s) => !form.area_procedimiento || (s.categoria || "General") === form.area_procedimiento)
-                    .map((s) => (
+              <Field label="2. Elegir procedimiento">
+                <div className="flex gap-1.5">
+                  <Select value={procSel} onChange={(e) => setProcSel(e.target.value)} className="flex-1">
+                    <option value="">Seleccione…</option>
+                    {procedimientosDeArea.map((s) => (
                       <option key={s.nombre} value={s.nombre}>
                         {s.nombre} (${money(s.precio)})
                       </option>
                     ))}
-                </Select>
+                  </Select>
+                  <Button type="button" onClick={() => agregarProcedimiento()} className="shrink-0">
+                    <Plus className="h-4 w-4" /> Agregar
+                  </Button>
+                </div>
               </Field>
+            </div>
 
-              <Field label="Especialista / Terapeuta (capacitado en el área)">
+            {/* Lista de procedimientos elegidos con precio editable */}
+            <div className="rounded-xl border border-border bg-secondary/25 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="field-label">Procedimientos incluidos en esta sesión ({procedimientosLista.length})</p>
+                <span className="text-[13px] font-bold text-primary">Total: ${money(totalSesion)}</span>
+              </div>
+              {procedimientosLista.length === 0 ? (
+                <p className="text-[12px] text-muted-foreground">Agrega uno o más procedimientos arriba.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {procedimientosLista.map((item, idx) => (
+                    <div key={item.nombre} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[12px]">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{item.nombre}</p>
+                        <p className="text-[10.5px] text-muted-foreground">{item.area}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-muted-foreground">$</span>
+                        <TextInput
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={item.precio}
+                          onChange={(e) => cambiarPrecioItem(idx, e.target.value)}
+                          className="h-8 w-24 text-right font-semibold"
+                        />
+                        <button type="button" onClick={() => quitarItem(idx)} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Especialista / Terapeuta (según área)">
                 <Select value={form.medico_id} onChange={set("medico_id")}>
                   <option value="">Seleccione especialista…</option>
                   {especialistasFiltrados.map((m) => (
@@ -291,29 +359,12 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
                   onClick={() => setVerTodosEspecialistas((v) => !v)}
                   className="mt-1 text-[11px] font-semibold text-primary hover:underline"
                 >
-                  {verTodosEspecialistas ? "Filtrar solo capacitados en esta área" : "Mostrar todo el equipo (por preferencia)"}
+                  {verTodosEspecialistas ? "Filtrar solo capacitados en estas áreas" : "Mostrar todo el equipo (por preferencia)"}
                 </button>
               </Field>
 
               <Field label="Fecha de la sesión">
                 <TextInput type="date" value={form.fecha_consulta} onChange={set("fecha_consulta")} />
-              </Field>
-
-              <Field label="Precio del procedimiento ($ editable)">
-                <TextInput
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.precio_procedimiento}
-                  onChange={set("precio_procedimiento")}
-                  placeholder="45.00"
-                />
-              </Field>
-
-              <Field label="Número de sesión">
-                <div className="flex h-[38px] items-center rounded-lg border border-dashed border-border bg-secondary/30 px-3 text-[13px] font-bold text-primary">
-                  Sesión #{numeroSesion} {form.procedimiento ? `de ${form.procedimiento}` : ""}
-                </div>
               </Field>
 
               <label className="sm:col-span-2 flex items-center gap-2 text-[12px]">
@@ -331,7 +382,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
             <h2 className="text-[14px] font-semibold">Detalles de Cabina y Sesión</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Zona trabajada">
-                <TextInput value={form.zona_trabajada} onChange={set("zona_trabajada")} placeholder="Rostro / Abdomen / Espalda" />
+                <TextInput value={form.zona_trabajada} onChange={set("zona_trabajada")} placeholder="Rostro / Manos y pies / Espalda" />
               </Field>
               <Field label="Presión / Intensidad">
                 <Select value={form.intensidad} onChange={set("intensidad")}>
@@ -344,7 +395,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
               <Field label="Parámetros (potencia, temp., ácido, min)" className="sm:col-span-2">
                 <TextInput value={form.parametros} onChange={set("parametros")} placeholder="Ej. Radiofrecuencia 42°C · 25 min" />
               </Field>
-              <Field label="Productos / Insumos aplicados" className="sm:col-span-2">
+              <Field label="Insumos utilizados" className="sm:col-span-2">
                 <TextInput value={form.insumos_usados} onChange={set("insumos_usados")} />
               </Field>
               <Field label="Reacciones observadas" className="sm:col-span-2">
@@ -357,32 +408,29 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
           </section>
         </div>
 
-        {/* Historial por sesión de ese procedimiento */}
+        {/* Historial por sesión */}
         <div className="space-y-4">
           <section className="surface p-5 space-y-3">
             <h2 className="flex items-center gap-2 text-[14px] font-semibold">
-              <History className="h-4 w-4 text-primary" /> Historial por Sesión
+              <History className="h-4 w-4 text-primary" /> Historial de Sesiones ({sesionesPrevias.length})
             </h2>
             {!form.paciente_id ? (
               <p className="text-[12px] text-muted-foreground">Selecciona un cliente para ver su historial de sesiones.</p>
-            ) : historialProcedimiento.length === 0 ? (
-              <p className="text-[12px] text-muted-foreground">
-                Primera sesión registrada para <strong>{form.procedimiento || "este procedimiento"}</strong>.
-              </p>
+            ) : sesionesPrevias.length === 0 ? (
+              <p className="text-[12px] text-muted-foreground">Primera visita de este cliente.</p>
             ) : (
               <div className="space-y-2 max-h-[420px] overflow-y-auto">
-                {historialProcedimiento.map((s, idx) => (
+                {sesionesPrevias.map((s, idx) => (
                   <div key={s.id} className="rounded-xl border border-border bg-secondary/25 p-3 text-[11.5px] space-y-1">
                     <div className="flex items-center justify-between font-semibold">
-                      <span className="text-primary">Sesión #{s.sesion_numero || historialProcedimiento.length - idx}</span>
+                      <span className="text-primary">Sesión #{s.sesion_numero || sesionesPrevias.length - idx}</span>
                       <span className="text-muted-foreground flex items-center gap-1">
                         <CalendarDays className="h-3 w-3" /> {fmtFecha(s.fecha_consulta)}
                       </span>
                     </div>
                     <p className="font-medium">{s.procedimiento_realizado || s.tipo_atencion}</p>
                     <p className="text-muted-foreground">Especialista: {s.medico_nombre || "—"}</p>
-                    {s.zona_trabajada && <p className="text-muted-foreground">Zona: {s.zona_trabajada} ({s.intensidad || "Media"})</p>}
-                    {s.parametros && <p className="text-muted-foreground">Parámetros: {s.parametros}</p>}
+                    {s.precio_procedimiento > 0 && <p className="font-semibold text-emerald-700">${money(s.precio_procedimiento)}</p>}
                   </div>
                 ))}
               </div>
@@ -392,7 +440,7 @@ export default function SpaSesionForm({ consultaId = null, pacienteId = "" }) {
           {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[12px] font-medium text-destructive">{error}</p>}
 
           <Button type="submit" disabled={guardando} className="w-full py-2.5">
-            <Save className="h-4 w-4" /> {guardando ? "Guardando…" : `Guardar Sesión #${numeroSesion}`}
+            <Save className="h-4 w-4" /> {guardando ? "Guardando…" : `Guardar Sesión #${numeroSesion} ($${money(totalSesion)})`}
           </Button>
         </div>
       </div>

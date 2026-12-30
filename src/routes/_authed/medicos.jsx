@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Clock, LogIn, LogOut, Pencil, Plus, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ function Medicos() {
   const [especialidades, setEspecialidades] = useState([]);
   const [sesiones, setSesiones] = useState([]);
   const [asistencias, setAsistencias] = useState([]);
+  const [periodo, setPeriodo] = useState("mes");
   const [formOpen, setFormOpen] = useState(false);
   const [editar, setEditar] = useState(null);
 
@@ -32,7 +33,7 @@ function Medicos() {
     const [m, e, cons, asist] = await Promise.all([
       base44.entities.Medico.filter(f, { sort: "nombre_completo", limit: 100 }),
       base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 }),
-      base44.entities.Consulta.filter(f, { sort: "-fecha_consulta", limit: 300 }),
+      base44.entities.Consulta.filter(f, { sort: "-fecha_consulta", limit: 500 }),
       base44.entities.AsistenciaPersonal.filter({ ...f, fecha: hoy }, { limit: 100 }),
     ]);
     setMedicos(m?.items || []);
@@ -44,6 +45,18 @@ function Medicos() {
   useEffect(() => {
     cargar();
   }, []);
+
+  const sesionesPeriodo = useMemo(() => {
+    const ahora = new Date();
+    const hace7 = toISODate(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 6));
+    const inicioMes = toISODate(new Date(ahora.getFullYear(), ahora.getMonth(), 1));
+    return sesiones.filter((s) => {
+      const f = String(s.fecha_consulta || "").slice(0, 10);
+      if (periodo === "dia") return f === hoy;
+      if (periodo === "semana") return f >= hace7 && f <= hoy;
+      return f >= inicioMes;
+    });
+  }, [sesiones, periodo, hoy]);
 
   const marcarAsistencia = async (medico, tipo) => {
     const hora = new Date().toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" });
@@ -67,21 +80,58 @@ function Medicos() {
     toast.success(`${tipo === "entrada" ? "Llegada" : "Salida"} registrada para ${medico.nombre_completo} (${hora}).`);
   };
 
+  const totalClientesPeriodo = new Set(sesionesPeriodo.map((s) => s.paciente_id).filter(Boolean)).size;
+  const totalProcedimientosPeriodo = sesionesPeriodo.reduce(
+    (sum, s) => sum + (Array.isArray(s.procedimientos_lista) && s.procedimientos_lista.length > 0 ? s.procedimientos_lista.length : 1),
+    0
+  );
+
   return (
     <div>
       <PageHeader
-        eyebrow={ctx.esSpa ? "Control de personal y áreas · Spa" : "Staff y sedes"}
+        eyebrow={ctx.esSpa ? "Control de personal y productividad · Spa" : "Staff y sedes"}
         title={ctx.esSpa ? "Personal y Terapeutas" : "Médicos"}
         description={
           ctx.esSpa
-            ? "Áreas capacitadas, control de hora de llegada/salida y conteo de procedimientos realizados por cada trabajador."
+            ? "Control de llegada/salida, áreas capacitadas y procedimientos realizados por día, semana o mes."
             : "Especialidades, colegiatura MPPS, sede, horario y tarifa de cada profesional."
         }
       >
+        <div className="flex rounded-lg border border-border bg-card p-0.5 text-[11.5px]">
+          {[
+            ["dia", "Hoy"],
+            ["semana", "Semana"],
+            ["mes", "Este mes"],
+          ].map(([id, lbl]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setPeriodo(id)}
+              className={`rounded-md px-2.5 py-1 font-semibold ${periodo === id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
         <Button onClick={() => { setEditar(null); setFormOpen(true); }}>
           <Plus className="h-3.5 w-3.5" /> {ctx.esSpa ? "Agregar especialista / terapeuta" : "Nuevo médico"}
         </Button>
       </PageHeader>
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <div className="surface p-4">
+          <p className="field-label">Personal activo</p>
+          <p className="mt-1 font-heading text-2xl font-semibold text-primary">{medicos.length}</p>
+        </div>
+        <div className="surface p-4">
+          <p className="field-label">Personas atendidas ({periodo === "dia" ? "hoy" : periodo === "semana" ? "7 días" : "mes"})</p>
+          <p className="mt-1 font-heading text-2xl font-semibold text-primary">{totalClientesPeriodo}</p>
+        </div>
+        <div className="surface p-4">
+          <p className="field-label">Procedimientos realizados</p>
+          <p className="mt-1 font-heading text-2xl font-semibold text-primary">{totalProcedimientosPeriodo}</p>
+        </div>
+      </div>
 
       {medicos.length === 0 ? (
         <div className="surface flex flex-col items-center gap-2 px-4 py-14 text-center">
@@ -94,14 +144,27 @@ function Medicos() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {medicos.map((m) => {
-            const hechas = sesiones.filter(
+            const hechas = sesionesPeriodo.filter(
               (s) => s.medico_id === m.id || s.medico_nombre === m.nombre_completo
             );
-            const porArea = hechas.reduce((acc, s) => {
-              const k = s.area_procedimiento || s.tipo_atencion || s.especialidad || "Sesión";
-              acc[k] = (acc[k] || 0) + 1;
-              return acc;
-            }, {});
+            const clientesUnicos = new Set(hechas.map((s) => s.paciente_id).filter(Boolean)).size;
+            const totalProcs = hechas.reduce(
+              (sum, s) => sum + (Array.isArray(s.procedimientos_lista) && s.procedimientos_lista.length > 0 ? s.procedimientos_lista.length : 1),
+              0
+            );
+            const ingresosGenerados = hechas.reduce((sum, s) => sum + Number(s.precio_procedimiento || 0), 0);
+            const porArea = {};
+            hechas.forEach((s) => {
+              if (Array.isArray(s.procedimientos_lista) && s.procedimientos_lista.length > 0) {
+                s.procedimientos_lista.forEach((pr) => {
+                  const k = pr.nombre || pr.area || "Procedimiento";
+                  porArea[k] = (porArea[k] || 0) + 1;
+                });
+              } else {
+                const k = s.procedimiento_realizado || s.area_procedimiento || s.tipo_atencion || "Sesión";
+                porArea[k] = (porArea[k] || 0) + 1;
+              }
+            });
             const asist = asistencias.find((a) => a.medico_id === m.id);
 
             return (
@@ -133,22 +196,17 @@ function Medicos() {
                 )}
 
                 <dl className="space-y-1 text-[11.5px] text-muted-foreground">
-                  {!ctx.esSpa && (
-                    <div className="flex justify-between gap-2"><dt>MPPS</dt><dd className="font-medium text-foreground/80">{m.colegiatura_mpps || "—"}</dd></div>
-                  )}
                   <div className="flex justify-between gap-2"><dt>Horario</dt><dd className="font-medium text-foreground/80">{m.horario || "—"}</dd></div>
-                  <div className="flex justify-between gap-2"><dt>Teléfono</dt><dd className="font-medium text-foreground/80">{m.telefono || "—"}</dd></div>
-                  <div className="flex justify-between gap-2">
-                    <dt>Procedimientos realizados</dt>
-                    <dd className="font-bold text-primary">{hechas.length}</dd>
-                  </div>
+                  <div className="flex justify-between gap-2"><dt>Personas atendidas</dt><dd className="font-semibold text-foreground">{clientesUnicos}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Procedimientos realizados</dt><dd className="font-bold text-primary">{totalProcs}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>Ingresos generados</dt><dd className="font-bold text-emerald-700">${money(ingresosGenerados)}</dd></div>
                 </dl>
 
                 {Object.keys(porArea).length > 0 && (
                   <div className="rounded-lg bg-secondary/40 p-2 text-[10.5px] space-y-0.5">
-                    <p className="font-semibold text-foreground/80">Detalle por área / procedimiento:</p>
-                    {Object.entries(porArea).slice(0, 4).map(([k, cnt]) => (
-                      <div key={k} className="flex justify-between">
+                    <p className="font-semibold text-foreground/80">Detalle de procedimientos:</p>
+                    {Object.entries(porArea).slice(0, 5).map(([k, cnt]) => (
+                      <div key={k} className="flex justify-between gap-2">
                         <span className="truncate">{k}</span>
                         <strong>{cnt}</strong>
                       </div>
@@ -160,7 +218,7 @@ function Medicos() {
                 <div className="rounded-xl border border-border bg-secondary/25 p-2.5 space-y-2 text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-primary" /> Asistencia hoy ({hoy})
+                      <Clock className="h-3 w-3 text-primary" /> Asistencia ({hoy})
                     </span>
                     <span className="text-muted-foreground">
                       {asist?.hora_entrada ? `Ent: ${asist.hora_entrada}` : "Sin entrada"}

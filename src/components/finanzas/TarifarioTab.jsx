@@ -14,8 +14,10 @@ const AREAS_SPA = [
   "Técnicas orientales y herramientas",
   "Aparatología",
   "Recuperación y contraste",
-  "MedSpa (Solo médico)",
-  "Manicure / Pedicure / Pestañas / Cejas",
+  "Manicure y Pedicure",
+  "Pestañas y Cejas",
+  "Depilación",
+  "Estética Médica Avanzada",
 ];
 const AREAS_NUTRI = ["Nutrición", "General"];
 const AREAS_MED = [

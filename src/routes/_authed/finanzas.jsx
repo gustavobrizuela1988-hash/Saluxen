@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, Package, Plus, ShieldCheck, Tag, Trash2, Wallet } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowDownRight, ArrowUpRight, Package, Plus, ShieldCheck, Tag, Trash2, UserCog, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, invalidarCatalogo } from "@/lib/catalogo";
@@ -82,6 +82,26 @@ function Finanzas() {
   const ingresos = movimientos.filter((m) => m.tipo === "Ingreso").reduce((t, m) => t + Number(m.monto || 0), 0);
   const egresos = movimientos.filter((m) => m.tipo === "Egreso").reduce((t, m) => t + Number(m.monto || 0), 0);
   const balance = ingresos - egresos;
+
+  const resumenPersonalSpa = useMemo(() => {
+    const mapa = new Map();
+    for (const m of movimientos) {
+      if (m.tipo !== "Ingreso" || !m.medico_nombre) continue;
+      const prev = mapa.get(m.medico_nombre) || { nombre: m.medico_nombre, procedimientos: 0, total: 0 };
+      prev.procedimientos += Number(m.cantidad || 1);
+      prev.total += Number(m.monto || 0);
+      mapa.set(m.medico_nombre, prev);
+    }
+    return Array.from(mapa.values()).sort((a, b) => b.total - a.total);
+  }, [movimientos]);
+
+  const costoInsumosMes = useMemo(
+    () =>
+      movimientos
+        .filter((m) => m.tipo === "Egreso" && m.categoria === "Compra de insumos")
+        .reduce((t, m) => t + Number(m.monto || 0), 0),
+    [movimientos]
+  );
 
   const eliminar = async (m) => {
     await base44.entities.Movimiento.delete(m.id);
@@ -171,6 +191,45 @@ function Finanzas() {
               </div>
             ))}
           </div>
+
+          {ctx.esSpa && (
+            <div className="mb-4 rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[13px] font-semibold text-foreground">
+                    Productividad del Personal y Costos de Insumos ({mes})
+                  </p>
+                  <p className="text-[11.5px] text-muted-foreground">
+                    Compra de insumos del mes: <strong className="text-destructive">${money(costoInsumosMes)}</strong>
+                  </p>
+                </div>
+                <Link
+                  to="/medicos"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-1.5 text-[12px] font-semibold text-foreground hover:bg-secondary"
+                >
+                  <UserCog className="h-3.5 w-3.5 text-primary" />
+                  Control de llegada/salida y día/semana/mes →
+                </Link>
+              </div>
+              {resumenPersonalSpa.length === 0 ? (
+                <p className="text-[12px] text-muted-foreground">
+                  Aún no hay ingresos asignados a especialistas en este mes.
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {resumenPersonalSpa.map((p) => (
+                    <div key={p.nombre} className="flex items-center justify-between rounded-xl border border-border bg-secondary/30 px-3 py-2 text-[12px]">
+                      <div>
+                        <p className="font-semibold text-foreground">{p.nombre}</p>
+                        <p className="text-[11px] text-muted-foreground">{p.procedimientos} proc./unid.</p>
+                      </div>
+                      <span className="font-heading text-[14px] font-semibold text-emerald-700">${money(p.total)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {[

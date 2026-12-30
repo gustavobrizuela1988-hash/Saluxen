@@ -25,6 +25,7 @@ const GRUPOS = [
       { to: "/pacientes", label: "Pacientes", icon: Users, feature: "pacientes" },
       { to: "/consultas", label: "Consultas", icon: Stethoscope, feature: "consultas" },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, feature: "agenda" },
+      { to: "/medicos", label: "Personal y Terapeutas", icon: UserCog },
       { to: "/whatsapp", label: "Bandeja WhatsApp", icon: MessageCircle },
       { to: "/seguimiento", label: "Seguimiento y recuperación", icon: HeartPulse },
       { to: "/ordenes", label: "Órdenes y farmacia", icon: ClipboardList, feature: "ordenes" },
@@ -36,7 +37,6 @@ const GRUPOS = [
   {
     label: "Configuración",
     items: [
-      { to: "/medicos", label: "Médicos", icon: UserCog, feature: "medicos" },
       { to: "/especialidades", label: "Especialidades", icon: SlidersHorizontal, feature: "especialidades" },
       { to: "/equipo", label: "Equipo y accesos", icon: Users2, feature: "equipo" },
       { to: "/perfil-consultorio", label: "Perfil del Consultorio", icon: Building2, feature: "ajustes" },

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, PackagePlus, Pencil, Plus, Syringe, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, PackagePlus, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
+import { INSUMOS_SPA_INICIALES } from "@/lib/especialidades";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money, toISODate } from "@/lib/clinica";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 const TIPOS_INSUMO_MED = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
 const AREAS_INSUMO_MED = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "General"];
 const TIPOS_INSUMO_SPA = ["Producto facial/corporal", "Aceite / Esencia", "Descartable", "Insumo de cabina", "Producto uso en casa"];
-const AREAS_INSUMO_SPA = ["Faciales", "Masoterapia clínica", "Drenaje y circulación", "Aparatología", "Recuperación y contraste", "MedSpa", "Cabina general"];
+const AREAS_INSUMO_SPA = ["Faciales", "Masoterapia clínica", "Drenaje y circulación", "Técnicas orientales y herramientas", "Aparatología", "Recuperación y contraste", "Manicure y Pedicure", "Pestañas y Cejas", "Depilación", "Estética Médica Avanzada", "Cabina general"];
 
 const VACIO = {
   nombre: "",
@@ -136,7 +137,71 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
       );
       onMovimientoCreado?.();
     }
-    toast.success(`Descontado 1 de ${item.nombre}.${Number(item.precio_venta) > 0 ? " Ingreso registrado." : ""}`);
+    toast.success(`Salida registrada (-1 de ${item.nombre}).${Number(item.precio_venta) > 0 ? " Ingreso registrado." : ""}`);
+    cargar();
+  };
+
+  const registrarEntrada = async (item) => {
+    const cantStr = window.prompt(`Registrar entrada / compra de "${item.nombre}".\nCantidad entrante:`, "10");
+    if (cantStr === null) return;
+    const cantidad = Number(cantStr);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      toast.error("Cantidad inválida.");
+      return;
+    }
+    const costoStr = window.prompt(
+      `Costo unitario de compra en USD para "${item.nombre}":`,
+      String(item.costo_unitario ?? 0)
+    );
+    if (costoStr === null) return;
+    const costoUnit = Number(costoStr);
+    if (!Number.isFinite(costoUnit) || costoUnit < 0) {
+      toast.error("Costo inválido.");
+      return;
+    }
+
+    const nuevoStock = Number(item.stock || 0) + cantidad;
+    await base44.entities.Inventario.update(item.id, {
+      stock: nuevoStock,
+      costo_unitario: costoUnit,
+    });
+
+    const totalCompra = Number((cantidad * costoUnit).toFixed(2));
+    if (totalCompra > 0) {
+      await base44.entities.Movimiento.create(
+        await conCentro({
+          fecha: toISODate(new Date()),
+          tipo: "Egreso",
+          categoria: "Compra de insumos",
+          area: item.area || "General",
+          concepto: `Compra de insumo: ${item.nombre} (${cantidad} u.)`,
+          cantidad,
+          precio_unitario: costoUnit,
+          monto: totalCompra,
+          metodo_pago: "Efectivo",
+        })
+      );
+      onMovimientoCreado?.();
+    }
+    toast.success(`Entrada registrada (+${cantidad} de ${item.nombre}).${totalCompra > 0 ? ` Egreso $${money(totalCompra)} en Caja.` : ""}`);
+    cargar();
+  };
+
+  const cargarInsumosSpa = async () => {
+    const existentes = new Set(items.map((x) => (x.nombre || "").trim().toLowerCase()));
+    const faltantes = INSUMOS_SPA_INICIALES.filter(
+      (ins) => !existentes.has((ins.nombre || "").trim().toLowerCase())
+    );
+    if (faltantes.length === 0) {
+      toast.info("Los insumos estándar de Spa ya están cargados en el inventario.");
+      return;
+    }
+    await Promise.all(
+      faltantes.map(async (ins) =>
+        base44.entities.Inventario.create(await conCentro(ins))
+      )
+    );
+    toast.success(`Se cargaron ${faltantes.length} insumos estándar de Spa.`);
     cargar();
   };
 
@@ -184,7 +249,7 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
       <div className="flex flex-wrap items-center gap-2">
         <TextInput
           className="min-w-[200px] flex-1"
-          placeholder="Buscar vacuna, medicina, descartable o lote…"
+          placeholder={esSpa ? "Buscar insumo, aceite, descartable o lote…" : "Buscar vacuna, medicina, descartable o lote…"}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -196,8 +261,13 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
           <option value="">Todas las áreas</option>
           {AREAS_INSUMO.map((a) => <option key={a}>{a}</option>)}
         </Select>
+        {esSpa && (
+          <Button type="button" variant="outline" onClick={cargarInsumosSpa}>
+            <Sparkles className="h-3.5 w-3.5" /> Cargar insumos estándar de Spa
+          </Button>
+        )}
         <Button onClick={abrirNuevo}>
-          <Plus className="h-3.5 w-3.5" /> Agregar insumo / vacuna
+          <Plus className="h-3.5 w-3.5" /> {esSpa ? "Agregar insumo / producto" : "Agregar insumo / vacuna"}
         </Button>
       </div>
 
@@ -217,7 +287,7 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
                 <th className="px-4 py-2.5">Producto</th>
                 <th className="px-4 py-2.5">Tipo / Área</th>
                 <th className="px-4 py-2.5">Lote / Vence</th>
-                <th className="px-4 py-2.5">Stock</th>
+                <th className="px-4 py-2.5">Stock restante</th>
                 <th className="px-4 py-2.5">Costo / Venta</th>
                 <th className="px-4 py-2.5 text-right">Acciones</th>
               </tr>
@@ -251,6 +321,11 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
                         {i.stock}
                       </span>
                       <span className="text-[11px] text-muted-foreground"> (mín. {i.stock_minimo ?? 0})</span>
+                      {bajo && (
+                        <span className="ml-1.5 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
+                          Reponer
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-[12px]">
                       <p className="text-muted-foreground">Costo: ${money(i.costo_unitario)}</p>
@@ -259,11 +334,18 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
                         <button
+                          onClick={() => registrarEntrada(i)}
+                          className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/20"
+                          title="Registrar compra / stock entrante y egreso en Caja"
+                        >
+                          <ArrowDownCircle className="h-3.5 w-3.5" /> Entrada
+                        </button>
+                        <button
                           onClick={() => registrarUso(i)}
                           className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20"
-                          title="Descontar 1 y registrar ingreso"
+                          title="Descontar 1 (stock saliente)"
                         >
-                          <Syringe className="h-3.5 w-3.5" /> Usar / Colocar
+                          <ArrowUpCircle className="h-3.5 w-3.5" /> Salida
                         </button>
                         <button onClick={() => abrirEditar(i)} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary">
                           <Pencil className="h-3.5 w-3.5" />
