@@ -1,3 +1,4 @@
+import { esAreaSpa } from "@/lib/areas";
 import BrandMark from "@/components/BrandMark";
 import { QrLocal } from "@/components/ui/qr-local";
 import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
@@ -5,9 +6,7 @@ import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
 const linea = (color) => ({ borderTop: `1px solid ${color}`, opacity: 0.25 });
 
 export default function DocLayout({ consulta, config, centroActivo, tipo, children }) {
-  const esSpa =
-    /spa|est[eé]tica/i.test(consulta?.especialidad || "") ||
-    (Array.isArray(consulta?.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+  const esSpa = esAreaSpa(consulta?.especialidad);
   const centro = {
     nombre: centroActivo?.nombre || config?.nombre_comercial || config?.nombre_centro || CENTRO.nombre,
     rif: config?.rif || CENTRO.rif,
