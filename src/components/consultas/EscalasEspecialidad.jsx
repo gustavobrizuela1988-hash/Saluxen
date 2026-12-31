@@ -101,7 +101,7 @@ export default function EscalasEspecialidad({
               Escalas Clínicas Digitales ({especialidad || "Generales"})
             </h4>
             <p className="text-[11px] text-slate-500">
-              Pre-llenadas automáticamente con los signos vitales y edad del paciente.
+              Pre-llenadas automáticamente con los datos del paciente.
             </p>
           </div>
         </div>
