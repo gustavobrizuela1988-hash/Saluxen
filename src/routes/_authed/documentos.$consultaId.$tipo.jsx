@@ -1,3 +1,4 @@
+import { esAreaSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
@@ -43,9 +44,7 @@ function Documento() {
   if (!consulta) return <div className="h-96 animate-pulse rounded-2xl bg-secondary/60" />;
 
   const conCampos = { ...consulta, __campos: camposEspecialidad(consulta) };
-  const esSpa =
-    /spa|est[eé]tica/i.test(consulta.especialidad || "") ||
-    (Array.isArray(consulta.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+  const esSpa = esAreaSpa(consulta.especialidad);
 
   return (
     <div>
