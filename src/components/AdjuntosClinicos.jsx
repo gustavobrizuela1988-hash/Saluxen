@@ -43,6 +43,7 @@ function IconoTipo({ tipo }) {
 }
 
 export default function AdjuntosClinicos({
+  soloImagen = false,
   pacienteId,
   pacienteNombre = "",
   ordenId = "",
@@ -54,7 +55,7 @@ export default function AdjuntosClinicos({
   const [adjuntos, setAdjuntos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [subiendo, setSubiendo] = useState(false);
-  const [categoria, setCategoria] = useState("Laboratorio / Paraclínico");
+  const [categoria, setCategoria] = useState(soloImagen ? "Radiografía / Imagenología" : "Laboratorio / Paraclínico");
   const [nota, setNota] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
@@ -146,6 +147,7 @@ export default function AdjuntosClinicos({
 
       {/* Subida */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        {!soloImagen && (
         <select
           value={categoria}
           onChange={(e) => setCategoria(e.target.value)}
@@ -159,6 +161,7 @@ export default function AdjuntosClinicos({
           <option>Video de procedimiento</option>
           <option>Informe externo / Otro</option>
         </select>
+        )}
         <Input
           value={nota}
           onChange={(e) => setNota(e.target.value)}
