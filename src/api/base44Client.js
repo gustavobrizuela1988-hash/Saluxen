@@ -510,7 +510,7 @@ function createEntityApi(entityName) {
     list: async (...a) => limitar(await list(...a)),
     filter: async (...a) => limitar(await filter(...a)),
     create: (data = {}) =>
-      create(["Paciente", "Consulta", "Cita", "Tratamiento"].includes(entityName)
+      create(["Paciente", "Consulta", "Cita", "Tratamiento", "Movimiento"].includes(entityName)
         ? { creado_por: readSessionUser()?.id || "", ...data }
         : data),
   };
