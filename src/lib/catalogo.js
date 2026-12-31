@@ -104,7 +104,8 @@ export const catalogo = {
       const page = await base44.entities.Configuracion.filter({ clave: "principal" }, { limit: 50 });
       const lista = items(page);
       if (!lista.length) return null;
-      return (centroId && lista.find((c) => c.centro_id === centroId)) || lista[0];
+      // Un centro sin marca propia no hereda la de otro cliente.
+      return centroId ? lista.find((c) => c.centro_id === centroId) || null : lista[0];
     }),
   centro: (centroId) =>
     cacheado(`centro:${centroId}`, async () => {
