@@ -189,6 +189,11 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
     };
   }, [consultaId]);
 
+  const { centro } = useCentroActivo();
+  const [precios, setPrecios] = useState({});
+  useEffect(() => {
+    setPrecios(centro?.precios_procedimientos?.[form.especialidad] || {});
+  }, [centro?.id, form.especialidad]);
   const set = (k) => (e) => {
     const valor = e?.target ? e.target.value : e;
     setForm((f) => {
@@ -300,6 +305,16 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
         escalas_aplicadas: escalasConsulta,
         estado: original?.estado || "Finalizada",
       };
+      const elegidos = String(form.procedimiento_realizado || "").split(", ").filter(Boolean)
+        .map((nombre) => ({ nombre, precio: Number(precios[nombre] || 0) }));
+      const total = elegidos.reduce((t, x) => t + x.precio, 0);
+      if (elegidos.length) Object.assign(payload, { procedimientos_lista: elegidos, precio_procedimiento: total });
+      if (centro?.id && form.especialidad) {
+        // Los precios quedan guardados y editables para la próxima consulta de este centro.
+        await base44.entities.Centro.update(centro.id, {
+          precios_procedimientos: { ...(centro.precios_procedimientos || {}), [form.especialidad]: precios },
+        }).catch(() => {});
+      }
 
       const datosOrden = {
         paciente_id: payload.paciente_id,
@@ -367,7 +382,7 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
           Procedimiento: cfg?.tarifa_procedimiento,
           Emergencia: cfg?.tarifa_consulta,
         };
-        const tarifa = Number(tarifas[form.tipo_atencion]) || 0;
+        const tarifa = total || Number(tarifas[form.tipo_atencion]) || 0;
         if (tarifa > 0) {
           await base44.entities.Movimiento.create(
             await conCentro({
@@ -493,21 +508,32 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               </Field>
               )}
               {form.especialidad && (
-                <Field label="Procedimientos realizados (marque uno o varios)">
-                  <div className="grid gap-1.5 sm:grid-cols-2">
+                <Field label="Procedimientos y precios (USD)">
+                  <div className="space-y-1.5">
                     {perfilDe(form.especialidad).procedimientos.map((p) => {
                       const lista = String(form.procedimiento_realizado || "").split(", ").filter(Boolean);
                       return (
-                        <label key={p} className="flex items-center gap-2 text-[12px]">
+                        <div key={p} className="flex items-center gap-2 text-[12px]">
+                          <label className="flex flex-1 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={lista.includes(p)}
+                              onChange={() => setForm((f) => ({ ...f, procedimiento_realizado: (lista.includes(p) ? lista.filter((x) => x !== p) : [...lista, p]).join(", ") }))}
+                            />
+                            {p}
+                          </label>
                           <input
-                            type="checkbox"
-                            checked={lista.includes(p)}
-                            onChange={() => setForm((f) => ({ ...f, procedimiento_realizado: (lista.includes(p) ? lista.filter((x) => x !== p) : [...lista, p]).join(", ") }))}
+                            type="number" min="0" step="0.01" placeholder="Precio" aria-label={`Precio de ${p}`}
+                            className="w-24 rounded-lg border border-border bg-background px-2 py-1"
+                            value={precios[p] ?? ""}
+                            onChange={(e) => setPrecios((x) => ({ ...x, [p]: e.target.value }))}
                           />
-                          {p}
-                        </label>
+                        </div>
                       );
                     })}
+                    <p className="text-right text-[13px] font-semibold">
+                      Total: ${String(form.procedimiento_realizado || "").split(", ").filter(Boolean).reduce((t, p) => t + Number(precios[p] || 0), 0).toFixed(2)}
+                    </p>
                   </div>
                 </Field>
               )}
