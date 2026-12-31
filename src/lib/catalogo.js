@@ -1,3 +1,4 @@
+import { porCentro } from "@/lib/areas";
 import { base44 } from "@/api/base44Client";
 import { centroIdActual, filtroCentro, usuarioActual } from "@/lib/centroActual";
 
@@ -64,6 +65,12 @@ function cacheado(clave, cargar) {
 
 const items = (page) => page?.items || [];
 
+async function delCentro(lista, campo) {
+  const id = await centroIdActual();
+  const centro = id ? await base44.entities.Centro.get(id).catch(() => null) : null;
+  return porCentro(lista, centro, campo);
+}
+
 // Para cálculos y listados costosos: mismo resultado durante un minuto aunque
 // la pantalla se vuelva a montar, cambie de pestaña o el preview recargue.
 export function datosConCache(clave, cargar) {
@@ -79,12 +86,12 @@ export const catalogo = {
   medicos: () =>
     cacheado("medicos", async () => {
       const filtro = await filtroCentro();
-      return items(await base44.entities.Medico.filter(filtro, { sort: "nombre_completo", limit: 200 }));
+      return delCentro(items(await base44.entities.Medico.filter(filtro, { sort: "nombre_completo", limit: 200 })), "especialidad_principal");
     }),
   especialidades: () =>
     cacheado("especialidades", async () => {
       const filtro = await filtroCentro();
-      return items(await base44.entities.Especialidad.filter(filtro, { sort: "orden", limit: 100 }));
+      return delCentro(items(await base44.entities.Especialidad.filter(filtro, { sort: "orden", limit: 100 })), "nombre");
     }),
   configuracion: () =>
     cacheado("configuracion", async () => {
