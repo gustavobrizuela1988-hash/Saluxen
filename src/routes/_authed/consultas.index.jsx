@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import { AREAS_SPA_CATALOGO } from "@/lib/especialidades";
+import CobroConsulta from "@/components/finanzas/CobroConsulta";
 import PageHeader from "@/components/PageHeader";
 import { Button, Select, TextInput } from "@/components/forms/FormField";
 import { fmtFecha, money } from "@/lib/clinica";
@@ -24,7 +25,14 @@ function Consultas() {
   const [filtroEsp, setFiltroEsp] = useState("");
   const [q, setQ] = useState("");
 
+  const [cobros, setCobros] = useState([]);
+  const cargarCobros = async () => {
+    const r = await base44.entities.Movimiento.filter(await filtroCentro(), { sort: "-fecha", limit: 500 });
+    setCobros(r?.items || []);
+  };
+
   useEffect(() => {
+    cargarCobros().catch(() => {});
     Promise.all([
       conReintento(async () => {
         const f = await filtroCentro();
@@ -116,11 +124,11 @@ function Consultas() {
         ) : (
           <ul className="divide-y divide-border/70">
             {filtradas.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="lg:flex lg:items-center">
                 <Link
                   to="/consultas/$consultaId"
                   params={{ consultaId: c.id }}
-                  className="grid gap-1.5 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[90px_1.4fr_1fr_1fr_110px] lg:items-center lg:gap-3"
+                  className="grid min-w-0 flex-1 gap-1.5 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[90px_1.4fr_1fr_1fr_110px] lg:items-center lg:gap-3"
                 >
                   <span className="font-mono text-[11.5px] font-semibold text-primary">{c.id_consulta}</span>
                   <span className="min-w-0">
@@ -140,6 +148,11 @@ function Consultas() {
                   </span>
                   <span className="text-[11.5px] text-muted-foreground">{fmtFecha(c.fecha_consulta)}</span>
                 </Link>
+                <CobroConsulta
+                  consulta={c}
+                  movimiento={cobros.find((m) => m.tipo === "Ingreso" && m.referencia === c.id_consulta)}
+                  onSaved={cargarCobros}
+                />
               </li>
             ))}
           </ul>
