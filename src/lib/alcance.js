@@ -1,7 +1,7 @@
 // Limita lo que ve un profesional (no administrador) a sus propios registros.
 // Es un filtro en el navegador: la seguridad real debe aplicarse también en el servidor (api/db.js).
 const PROFESIONALES = ["Médico", "Cosmiatra", "Masoterapeuta", "Esteticista", "Nutricionista"];
-const ENTIDADES = ["Paciente", "Consulta", "Cita", "Tratamiento", "Medico"];
+const ENTIDADES = ["Paciente", "Consulta", "Cita", "Tratamiento", "Medico", "Movimiento"];
 const norm = (t) => String(t || "").trim().toLowerCase();
 
 export const esProfesionalLimitado = (u) => Boolean(u && u.role !== "admin" && PROFESIONALES.includes(u.cargo));
