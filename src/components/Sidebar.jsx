@@ -1,3 +1,4 @@
+import { rutaPermitida } from "@/lib/alcance";
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -145,6 +146,7 @@ export default function Sidebar({ onNavigate }) {
         .filter(
           (i) =>
             (!i.feature || features.includes(i.feature)) &&
+            (esConsolaSaas || rutaPermitida(i.to, user, features)) &&
             (!qMenu || i.label.toLowerCase().includes(qMenu))
         ),
     }))
