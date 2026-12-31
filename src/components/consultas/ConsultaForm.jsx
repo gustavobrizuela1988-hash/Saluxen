@@ -1,3 +1,4 @@
+import { perfilDe } from "@/lib/perfil";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CornerDownLeft, Save, X } from "lucide-react";
@@ -454,7 +455,7 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
             </div>
           </section>
 
-          {!/odontolog/i.test(form.especialidad || "") && (
+          {perfilDe(form.especialidad).signos && (
           <section className="surface p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[14px] font-semibold">
@@ -486,9 +487,30 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               <Field label="Motivo de consulta">
                 <TextArea rows={2} value={form.motivo_consulta} onChange={set("motivo_consulta")} />
               </Field>
+              {perfilDe(form.especialidad).examen && (
               <Field label="Examen físico / evolución">
                 <TextArea rows={4} value={form.examen_fisico} onChange={set("examen_fisico")} />
               </Field>
+              )}
+              {form.especialidad && (
+                <Field label="Procedimientos realizados (marque uno o varios)">
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {perfilDe(form.especialidad).procedimientos.map((p) => {
+                      const lista = String(form.procedimiento_realizado || "").split(", ").filter(Boolean);
+                      return (
+                        <label key={p} className="flex items-center gap-2 text-[12px]">
+                          <input
+                            type="checkbox"
+                            checked={lista.includes(p)}
+                            onChange={() => setForm((f) => ({ ...f, procedimiento_realizado: (lista.includes(p) ? lista.filter((x) => x !== p) : [...lista, p]).join(", ") }))}
+                          />
+                          {p}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </Field>
+              )}
               <CamposEspecialidad especialidad={form.especialidad} form={form} set={set} plantilla={plantilla} />
               <EscalasEspecialidad
                 especialidad={form.especialidad}
@@ -533,9 +555,9 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
           )}
 
           <section className="surface p-5">
-            <h2 className="mb-3 text-[14px] font-semibold">{/odontolog/i.test(form.especialidad || "") ? "Diagnóstico" : "Diagnóstico CIE-10"}</h2>
+            <h2 className="mb-3 text-[14px] font-semibold">{perfilDe(form.especialidad).cie10 ? "Diagnóstico CIE-10" : "Diagnóstico"}</h2>
             <div className="space-y-3">
-              {/odontolog/i.test(form.especialidad || "") ? (
+              {!perfilDe(form.especialidad).cie10 ? (
                 <Field label="Diagnóstico principal">
                   <TextInput value={form.diagnostico_descripcion} onChange={set("diagnostico_descripcion")} />
                 </Field>
@@ -581,9 +603,11 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               <Field label={permitePrescribir ? "Indicaciones (Ind.)" : "Recomendaciones y cuidados posteriores"}>
                 <TextArea rows={3} value={form.indicaciones} onChange={set("indicaciones")} />
               </Field>
-              {permiteOrdenes && !/odontolog/i.test(form.especialidad || "") && (
+              {permiteOrdenes && perfilDe(form.especialidad).examenes !== "ninguno" && (
                 <Field label="Exámenes solicitados" hint="Elija laboratorio o imágenes; se agregan a la orden y al documento.">
                   <ExamenesSolicitados
+                    key={form.especialidad}
+                    soloImagenes={perfilDe(form.especialidad).examenes === "imagenes"}
                     value={form.examenes_solicitados}
                     onChange={(v) => setForm((f) => ({ ...f, examenes_solicitados: v }))}
                   />
