@@ -119,7 +119,7 @@ function Finanzas() {
     return movimientos.filter((m) => m.tipo === tipo);
   }, [movimientos, tipo]);
 
-  const ingresos = movimientos.filter((m) => m.tipo === "Ingreso").reduce((t, m) => t + Number(m.monto || 0), 0);
+  const ingresos = movimientos.filter((m) => m.tipo === "Ingreso" && (m.estado_pago || "Pagado") === "Pagado").reduce((t, m) => t + Number(m.monto || 0), 0);
   const pendientesCobro = movimientos
     .filter((m) => m.tipo === "Ingreso" && (m.estado_pago || "Pagado") === "Pendiente")
     .reduce((t, m) => t + Number(m.monto || 0), 0);
