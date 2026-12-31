@@ -1,3 +1,5 @@
+import { esCentroSpa } from "@/lib/areas";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarCheck, DollarSign, Stethoscope, Users } from "lucide-react";
@@ -18,6 +20,7 @@ const PERIODOS = [
 ];
 
 function rango(periodo) {
+  const { centro } = useCentroActivo();
   const hoy = new Date();
   const fin = new Date(hoy);
   let inicio = new Date(hoy);
@@ -244,6 +247,7 @@ function Reportes() {
         </div>
       </section>
 
+      {esCentroSpa(centro) && (
       <section className="surface mt-4 p-4">
         <h2 className="mb-3 text-[13.5px] font-semibold">Indicadores de Cabina, Circuitos y Margen Real</h2>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -276,6 +280,7 @@ function Reportes() {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }
