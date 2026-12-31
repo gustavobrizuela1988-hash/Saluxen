@@ -12,7 +12,7 @@ const CATEGORIAS = {
 };
 
 const AREAS = ["General", "Pediatría", "Vacunación", "Enfermería", "Ginecología", "Cardiología", "Odontología", "Laboratorio", "Farmacia"];
-const METODOS = ["Efectivo", "Pago móvil", "Transferencia", "Punto de venta", "Zelle", "Otro"];
+const METODOS = ["Efectivo", "Pago móvil", "Transferencia", "Punto de venta", "Zelle", "Binance", "Tarjeta", "Otro"];
 
 export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia = 52 }) {
   const [tipo, setTipo] = useState("Ingreso");
@@ -86,7 +86,7 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
       );
       if (moneda === "Bs") {
         try {
-          localStorage.setItem("Saluxen_tasa", JSON.stringify({ tasa: tasaNum, fecha: toISODate(new Date()) }));
+          localStorage.setItem("Saluxen_tasa", JSON.stringify({ tasa, fecha: toISODate(new Date()) }));
         } catch {
           // Sin almacenamiento: la tasa se escribe cada vez.
         }
