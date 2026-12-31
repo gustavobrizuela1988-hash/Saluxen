@@ -7,18 +7,20 @@ import { conCentro } from "@/lib/centroActual";
 import { money } from "@/lib/clinica";
 
 const METODOS = ["Efectivo", "Pago móvil", "Zelle", "Binance", "Tarjeta", "Transferencia", "Otro"];
-const COLOR = { Pagado: "bg-emerald-100 text-emerald-800", Pendiente: "bg-amber-100 text-amber-800", "Crédito": "bg-sky-100 text-sky-800" };
+const COLOR = { Abono: "bg-violet-100 text-violet-800", Pagado: "bg-emerald-100 text-emerald-800", Pendiente: "bg-amber-100 text-amber-800", "Crédito": "bg-sky-100 text-sky-800" };
 
 export default function CobroConsulta({ consulta, movimiento, onSaved }) {
   const [f, setF] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const estado = movimiento ? movimiento.estado_pago || "Pagado" : "Pendiente";
 
+  const abonado = movimiento && estado !== "Pendiente" && estado !== "Crédito" ? Number(movimiento.monto_abonado ?? movimiento.monto) : Number(movimiento?.monto_abonado || 0);
   const abrir = (nuevoEstado) =>
     setF({
       estado_pago: nuevoEstado,
       monto: String(movimiento?.monto || consulta.precio_procedimiento || ""),
       metodo_pago: METODOS.includes(movimiento?.metodo_pago) ? movimiento.metodo_pago : "Efectivo",
+      abono: "",
       referencia_pago: movimiento?.referencia_pago || "",
       telefono_pago: movimiento?.telefono_pago || "",
     });
@@ -28,16 +30,26 @@ export default function CobroConsulta({ consulta, movimiento, onSaved }) {
     const monto = Number(f.monto);
     if (!(monto > 0)) return toast.error("Escribe el precio de la consulta (USD).");
     const pagado = f.estado_pago === "Pagado";
-    if (pagado && f.metodo_pago === "Pago móvil" && (!f.referencia_pago.trim() || !f.telefono_pago.trim()))
+    if ((pagado || f.estado_pago === "Abono") && f.metodo_pago === "Pago móvil" && (!f.referencia_pago.trim() || !f.telefono_pago.trim()))
       return toast.error("En pago móvil indica referencia y teléfono.");
+    const abono = f.estado_pago === "Abono" ? Number(f.abono) : 0;
+    if (f.estado_pago === "Abono" && !(abono > 0 && abonado + abono <= monto))
+      return toast.error("El abono debe ser mayor a cero y no superar lo pendiente.");
     setGuardando(true);
     try {
+      const cobra = pagado || f.estado_pago === "Abono";
+      const total = pagado ? monto : abonado + abono;
+      const recibido = pagado ? Math.max(monto - abonado, 0) : abono;
       const datos = {
-        estado_pago: f.estado_pago,
+        estado_pago: f.estado_pago === "Abono" && total >= monto ? "Pagado" : f.estado_pago,
+        monto_abonado: total,
+        abonos: cobra && recibido > 0
+          ? [...(movimiento?.abonos || []), { fecha: new Date().toISOString().slice(0, 10), monto: recibido, metodo: f.metodo_pago, referencia: f.referencia_pago.trim(), telefono: f.telefono_pago.trim() }]
+          : movimiento?.abonos || [],
         monto,
-        metodo_pago: pagado ? f.metodo_pago : "Pendiente",
-        referencia_pago: pagado ? f.referencia_pago.trim() : "",
-        telefono_pago: pagado ? f.telefono_pago.trim() : "",
+        metodo_pago: cobra ? f.metodo_pago : "Pendiente",
+        referencia_pago: cobra ? f.referencia_pago.trim() : "",
+        telefono_pago: cobra ? f.telefono_pago.trim() : "",
       };
       if (movimiento) await base44.entities.Movimiento.update(movimiento.id, datos);
       else
@@ -91,7 +103,13 @@ export default function CobroConsulta({ consulta, movimiento, onSaved }) {
                 {Object.keys(COLOR).map((o) => <option key={o}>{o}</option>)}
               </Select>
             </Field>
-            {f.estado_pago === "Pagado" && (
+            {f.estado_pago === "Abono" && (
+              <Field label="Monto que abona ahora (USD)">
+                <TextInput type="number" min="0" step="0.01" value={f.abono} onChange={set("abono")} />
+              </Field>
+            )}
+            <p className="text-[12px]">Abonado: ${money(abonado)} · Pendiente: ${money(Math.max(Number(f.monto || 0) - abonado - Number(f.abono || 0), 0))}</p>
+            {(f.estado_pago === "Pagado" || f.estado_pago === "Abono") && (
               <>
                 <Field label="Forma de pago">
                   <Select value={f.metodo_pago} onChange={set("metodo_pago")}>
