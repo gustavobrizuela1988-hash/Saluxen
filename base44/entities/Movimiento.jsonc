@@ -75,7 +75,7 @@
         "Pago m\u00f3vil",
         "Transferencia",
         "Punto de venta",
-        "Zelle",
+        "Zelle", "Binance", "Tarjeta", "Pendiente",
         "Otro"
       ],
       "enumColors": [
