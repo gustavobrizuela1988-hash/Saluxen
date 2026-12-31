@@ -31,5 +31,7 @@ export function rutaPermitida(path, user, features) {
   if (!user || user.role === "admin" || user.cargo === "Administrador") return true;
   const base = path.split("/")[1] || "";
   if (SOLO_ADMIN.includes(base)) return false;
+  // La bandeja de WhatsApp es la del centro: no se comparte con profesionales.
+  if (base === "whatsapp" && esProfesionalLimitado(user)) return false;
   return !RUTAS[base] || features.includes(RUTAS[base]);
 }
