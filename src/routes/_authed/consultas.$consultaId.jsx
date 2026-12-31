@@ -1,3 +1,6 @@
+import { perfilDe } from "@/lib/perfil";
+import { descargarRecibo } from "@/lib/recibo";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, FileText, Activity, Pill, ClipboardList, Pencil, Sparkles, UserCheck } from "lucide-react";
@@ -31,6 +34,7 @@ function Dato({ label, value }) {
 }
 
 function DetalleConsulta() {
+  const { centro } = useCentroActivo();
   const { consultaId } = Route.useParams();
   const [consulta, setConsulta] = useState(null);
   const [orden, setOrden] = useState(null);
@@ -172,6 +176,7 @@ function DetalleConsulta() {
     );
   }
 
+  const perfil = perfilDe(consulta.especialidad);
   return (
     <div>
       <Link to="/consultas" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground hover:text-foreground">
@@ -204,7 +209,7 @@ function DetalleConsulta() {
           <Bloque titulo="Clínica" icon={Activity}>
             <div className="space-y-3">
               <Dato label="Motivo de consulta" value={consulta.motivo_consulta} />
-              <Dato label="Examen físico / evolución" value={consulta.examen_fisico} />
+              {perfil.examen && <Dato label="Examen físico / evolución" value={consulta.examen_fisico} />}
               {especialidadCampos.length > 0 && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {especialidadCampos.map((c) => <Dato key={c.label + c.value} label={c.label} value={c.value} />)}
@@ -216,15 +221,15 @@ function DetalleConsulta() {
           <Bloque titulo="Diagnóstico y plan" icon={Pill}>
             <div className="space-y-3">
               <Dato
-                label="Diagnóstico CIE-10"
-                value={consulta.diagnostico_cie10 ? `${consulta.diagnostico_cie10} — ${consulta.diagnostico_descripcion || ""}` : ""}
+                label={perfil.cie10 ? "Diagnóstico CIE-10" : "Diagnóstico"}
+                value={consulta.diagnostico_cie10 ? `${consulta.diagnostico_cie10} — ${consulta.diagnostico_descripcion || ""}` : consulta.diagnostico_descripcion || ""}
               />
               <Dato label="Diagnóstico secundario" value={consulta.diagnostico_secundario} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Dato label="Plan terapéutico (Rp.)" value={consulta.plan_terapeutico} />
                 <Dato label="Indicaciones (Ind.)" value={consulta.indicaciones} />
               </div>
-              <Dato label="Exámenes solicitados" value={consulta.examenes_solicitados} />
+              {perfil.examenes !== "ninguno" && <Dato label="Exámenes solicitados" value={consulta.examenes_solicitados} />}
               {consulta.dias_reposo ? (
                 <Dato
                   label="Reposo"
@@ -236,7 +241,7 @@ function DetalleConsulta() {
 
           <Bloque titulo="Documentos de la consulta" icon={FileText}>
             <div className="grid gap-2 sm:grid-cols-2">
-              {Object.entries(DOC_TIPOS).map(([tipo, meta]) => {
+              {Object.entries(DOC_TIPOS).filter(([t]) => perfil.documentos.includes(t)).map(([tipo, meta]) => {
                 const emitido = documentos.some((d) => d.tipo === tipo);
                 return (
                   <DocumentoLink
@@ -260,6 +265,7 @@ function DetalleConsulta() {
         </div>
 
         <div className="space-y-4">
+          {perfil.signos && (
           <Bloque titulo="Signos vitales">
             {vitales.length === 0 ? (
               <p className="text-[12px] text-muted-foreground">Sin signos vitales registrados.</p>
@@ -274,6 +280,10 @@ function DetalleConsulta() {
               </dl>
             )}
           </Bloque>
+          )}
+          <button type="button" className="w-full rounded-xl bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground" onClick={() => descargarRecibo(consulta, centro)}>
+            Descargar recibo (PDF)
+          </button>
 
           <Bloque titulo="Control de farmacia y órdenes" icon={ClipboardList}>
             {orden ? (
