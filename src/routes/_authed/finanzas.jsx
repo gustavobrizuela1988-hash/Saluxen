@@ -112,18 +112,20 @@ function Finanzas() {
     cargar();
   }, [mes, verTodosMeses]);
 
+  const cobrado = (m) => {
+    const estado = m.estado_pago || "Pagado";
+    return estado === "Pagado" ? Number(m.monto || 0) : estado === "Abono" ? Number(m.monto_abonado || 0) : 0;
+  };
   const visibles = useMemo(() => {
     if (!tipo) return movimientos;
-    if (tipo === "Pendiente" || tipo === "Crédito") {
+    if (tipo === "Pendiente") return movimientos.filter((m) => m.tipo === "Ingreso" && ["Pendiente", "Abono"].includes(m.estado_pago));
+    if (tipo === "Cobrado") return movimientos.filter((m) => m.tipo === "Ingreso" && cobrado(m) > 0);
+    if (tipo === "Crédito") {
       return movimientos.filter((m) => m.tipo === "Ingreso" && (m.estado_pago || "Pagado") === tipo);
     }
     return movimientos.filter((m) => m.tipo === tipo);
   }, [movimientos, tipo]);
 
-  const cobrado = (m) => {
-    const estado = m.estado_pago || "Pagado";
-    return estado === "Pagado" ? Number(m.monto || 0) : estado === "Abono" ? Number(m.monto_abonado || 0) : 0;
-  };
   const ingresos = movimientos.filter((m) => m.tipo === "Ingreso").reduce((t, m) => t + cobrado(m), 0);
   const pendientesCobro = movimientos
     .filter((m) => m.tipo === "Ingreso" && ["Pendiente", "Abono"].includes(m.estado_pago))
@@ -253,19 +255,19 @@ function Finanzas() {
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Ingresos totales", valor: ingresos, icon: ArrowUpRight, tono: "text-emerald-600" },
-              { label: "Pendiente por cobrar", valor: pendientesCobro, icon: Clock, tono: "text-amber-600" },
-              { label: "En crédito", valor: enCredito, icon: CreditCard, tono: "text-violet-600" },
-              { label: "Balance neto", valor: balance, icon: Wallet, tono: balance >= 0 ? "text-primary" : "text-destructive" },
+              { label: "Ingresos totales", filtro: "Cobrado", valor: ingresos, icon: ArrowUpRight, tono: "text-emerald-600" },
+              { label: "Pendiente por cobrar", filtro: "Pendiente", valor: pendientesCobro, icon: Clock, tono: "text-amber-600" },
+              { label: "En crédito", filtro: "Crédito", valor: enCredito, icon: CreditCard, tono: "text-violet-600" },
+              { label: "Balance neto", filtro: "", valor: balance, icon: Wallet, tono: balance >= 0 ? "text-primary" : "text-destructive" },
             ].map((k) => (
-              <div key={k.label} className="surface p-4">
+              <button type="button" key={k.label} onClick={() => setTipo(k.filtro)} className="surface p-4 text-left hover:ring-2 hover:ring-primary/40">
                 <div className="flex items-center justify-between">
                   <p className="field-label">{k.label}</p>
                   <k.icon className={cn("h-4 w-4", k.tono)} />
                 </div>
                 <p className={cn("mt-1 font-heading text-2xl font-semibold", k.tono)}>${money(k.valor)}</p>
-                <p className="text-[11px] text-muted-foreground">Bs {money(k.valor * (Number(tasaDia) || 1))}</p>
-              </div>
+                <p className="text-[11px] text-muted-foreground">Bs {money(k.valor * (Number(tasaDia) || 1))} · Ver detalle</p>
+              </button>
             ))}
           </div>
 
@@ -342,10 +344,15 @@ function Finanzas() {
                       )}
                       <div className="text-right">
                         <span className={cn("block font-heading text-[15px] font-semibold", esIngreso ? "text-emerald-600" : "text-destructive")}>
-                          {esIngreso ? "+" : "−"}${money(m.monto)}
+                          {esIngreso ? "+" : "−"}${money(esIngreso ? cobrado(m) : m.monto)}
                         </span>
+                        {esIngreso && cobrado(m) < Number(m.monto || 0) && (
+                          <span className="block text-[11px] font-semibold text-amber-700">
+                            Resta ${money(Number(m.monto) - cobrado(m))} de ${money(m.monto)}
+                          </span>
+                        )}
                         <span className="block text-[10.5px] text-muted-foreground">
-                          Bs {money(m.monto_bs || Number(m.monto || 0) * (Number(m.tasa_cambio) || Number(tasaDia) || 1))}
+                          Bs {money((esIngreso ? cobrado(m) : Number(m.monto || 0)) * (Number(m.tasa_cambio) || Number(tasaDia) || 1))}
                         </span>
                       </div>
                       <button
