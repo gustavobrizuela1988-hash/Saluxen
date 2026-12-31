@@ -85,12 +85,7 @@ export default function CamposEspecialidad({ especialidad, form, set, plantilla 
             <Field label="Diagnóstico endodóntico">
               <TextInput value={form.diagnostico_endodontico} onChange={set("diagnostico_endodontico")} />
             </Field>
-            <Field label="Procedimiento realizado">
-              <Select value={form.procedimiento_realizado || ""} onChange={set("procedimiento_realizado")}>
-                <option value="">Seleccione…</option>
-                {["Evaluación / diagnóstico", "Limpieza (profilaxis)", "Resina / restauración", "Endodoncia", "Extracción", "Cirugía de cordales", "Ortodoncia (control)", "Blanqueamiento", "Corona / prótesis", "Implante", "Tratamiento periodontal", "Sellantes / flúor"].map((o) => <option key={o}>{o}</option>)}
-              </Select>
-            </Field>
+            
           </div>
         </div>
       )}
