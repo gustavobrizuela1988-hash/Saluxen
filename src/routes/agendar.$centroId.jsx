@@ -37,10 +37,6 @@ function AgendarPublico() {
     (async () => {
       try {
         let c = await base44.entities.Centro.get(centroId);
-        if (!c) {
-          const all = await base44.entities.Centro.list({ limit: 10 });
-          c = (all?.items || []).find((x) => x.estado !== "Suspendido") || (all?.items || [])[0] || null;
-        }
         const targetId = c?.id || centroId;
         const [esps, meds, cits] = await Promise.all([
           base44.entities.Especialidad.filter({ centro_id: targetId }, { sort: "orden", limit: 50 }),
@@ -48,8 +44,15 @@ function AgendarPublico() {
           base44.entities.Cita.filter({ centro_id: targetId, fecha_cita: { $gte: toISODate(new Date()) } }, { limit: 200 }),
         ]);
         setCentro(c);
-        const listEsp = esps?.items || [];
-        const listMed = meds?.items || [];
+        // Cada enlace muestra solo su área: clínica o spa, nunca mezcladas.
+        const esAreaSpa = (n) => /\bspa\b|centro de est[eé]tica|cosmiat|masoterap/i.test(n || "");
+        const area = new URLSearchParams(window.location.search).get("area");
+        const quiereSpa = area === "spa" || (area !== "clinica" && /spa|est[eé]tica/i.test(c?.tipo || ""));
+        const todosMed = meds?.items || [];
+        const listEsp = (esps?.items || []).filter(
+          (e) => esAreaSpa(e.nombre) === quiereSpa && todosMed.some((m) => medicoTieneEspecialidad(m, e.nombre))
+        );
+        const listMed = todosMed.filter((m) => listEsp.some((e) => medicoTieneEspecialidad(m, e.nombre)));
         setEspecialidades(listEsp);
         setMedicos(listMed);
         setCitasExistentes(cits?.items || []);
@@ -71,7 +74,7 @@ function AgendarPublico() {
   const listaMedicos = useMemo(() => {
     if (!form.especialidad) return medicos;
     const filtrados = medicos.filter((m) => medicoTieneEspecialidad(m, form.especialidad));
-    return filtrados.length > 0 ? filtrados : medicos;
+    return filtrados;
   }, [medicos, form.especialidad]);
 
   const medicoSeleccionado = medicos.find((m) => m.id === form.medico_id) || null;
@@ -99,7 +102,7 @@ function AgendarPublico() {
 
   const cambiarEspecialidad = (nuevaEsp) => {
     const filtrados = nuevaEsp ? medicos.filter((m) => medicoTieneEspecialidad(m, nuevaEsp)) : medicos;
-    const primero = filtrados[0] || medicos[0];
+    const primero = filtrados[0];
     setForm((f) => ({
       ...f,
       especialidad: nuevaEsp,
