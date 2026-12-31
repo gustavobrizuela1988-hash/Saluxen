@@ -1,3 +1,4 @@
+import { porCentro } from "@/lib/areas";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, CheckCircle2, Clock, LogIn, LogOut, Pencil, Plus, Sparkles, Users } from "lucide-react";
@@ -51,8 +52,8 @@ function ControlEquipo() {
         base44.entities.Especialidad.filter(f, { limit: 100 }),
         base44.entities.AsistenciaPersonal.filter({ ...f, fecha: hoy }, { limit: 200 }).catch(() => ({ items: [] })),
       ]);
-      setPersonal((mRes?.items || []).filter((m) => m.activo !== false));
-      setEspecialidades(eRes?.items || []);
+      setPersonal(porCentro(mRes?.items || [], centro, "especialidad_principal").filter((m) => m.activo !== false));
+      setEspecialidades(porCentro(eRes?.items || [], centro, "nombre"));
       setAsistencia(aRes?.items || []);
     } finally {
       setCargando(false);
@@ -61,7 +62,7 @@ function ControlEquipo() {
 
   useEffect(() => {
     cargar();
-  }, []);
+  }, [centro?.id]);
 
   const cargarEquipoDemo = async () => {
     const existentes = new Set(personal.map((p) => (p.nombre_completo || "").trim().toLowerCase()));
