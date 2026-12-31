@@ -454,6 +454,7 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
             </div>
           </section>
 
+          {!/odontolog/i.test(form.especialidad || "") && (
           <section className="surface p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[14px] font-semibold">
@@ -477,6 +478,7 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               </p>
             )}
           </section>
+          )}
 
           <section className="surface p-5">
             <h2 className="mb-3 text-[14px] font-semibold">Clínica</h2>
@@ -531,13 +533,19 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
           )}
 
           <section className="surface p-5">
-            <h2 className="mb-3 text-[14px] font-semibold">Diagnóstico CIE-10</h2>
+            <h2 className="mb-3 text-[14px] font-semibold">{/odontolog/i.test(form.especialidad || "") ? "Diagnóstico" : "Diagnóstico CIE-10"}</h2>
             <div className="space-y-3">
+              {/odontolog/i.test(form.especialidad || "") ? (
+                <Field label="Diagnóstico principal">
+                  <TextInput value={form.diagnostico_descripcion} onChange={set("diagnostico_descripcion")} />
+                </Field>
+              ) : (
               <Cie10Picker
                 value={form.diagnostico_cie10}
                 descripcion={form.diagnostico_descripcion}
                 onSelect={(c) => setForm((f) => ({ ...f, diagnostico_cie10: c.codigo, diagnostico_descripcion: c.descripcion }))}
               />
+              )}
               <Field label="Diagnóstico secundario">
                 <TextInput value={form.diagnostico_secundario} onChange={set("diagnostico_secundario")} />
               </Field>
@@ -573,7 +581,7 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               <Field label={permitePrescribir ? "Indicaciones (Ind.)" : "Recomendaciones y cuidados posteriores"}>
                 <TextArea rows={3} value={form.indicaciones} onChange={set("indicaciones")} />
               </Field>
-              {permiteOrdenes && (
+              {permiteOrdenes && !/odontolog/i.test(form.especialidad || "") && (
                 <Field label="Exámenes solicitados" hint="Elija laboratorio o imágenes; se agregan a la orden y al documento.">
                   <ExamenesSolicitados
                     value={form.examenes_solicitados}
