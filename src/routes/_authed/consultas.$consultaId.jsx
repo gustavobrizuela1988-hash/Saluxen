@@ -1,3 +1,4 @@
+import { esAreaSpa } from "@/lib/areas";
 import { perfilDe } from "@/lib/perfil";
 import { descargarRecibo } from "@/lib/recibo";
 import useCentroActivo from "@/hooks/useCentroActivo";
@@ -56,9 +57,7 @@ function DetalleConsulta() {
   const vitales = signosVitales(consulta);
   const documentos = parseDocumentos(orden?.documentos);
   const reintegro = consulta.dias_reposo ? addDays(consulta.fecha_reposo_inicio, consulta.dias_reposo) : null;
-  const esSpa =
-    /spa|est[eé]tica/i.test(consulta.especialidad || "") ||
-    (Array.isArray(consulta.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+  const esSpa = esAreaSpa(consulta.especialidad);
   const listaProcs = Array.isArray(consulta.procedimientos_lista) && consulta.procedimientos_lista.length > 0
     ? consulta.procedimientos_lista
     : consulta.procedimiento_realizado || consulta.tipo_atencion
