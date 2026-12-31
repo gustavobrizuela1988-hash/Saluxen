@@ -1,3 +1,4 @@
+import { esProfesionalLimitado } from "@/lib/alcance";
 import CobroConsulta from "@/components/finanzas/CobroConsulta";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -25,8 +26,42 @@ export const Route = createFileRoute("/_authed/finanzas")({ component: Finanzas 
 
 const mesActual = () => toISODate(new Date()).slice(0, 7);
 
+function ResumenProfesionales({ movimientos }) {
+  const filas = {};
+  movimientos.filter((m) => m.tipo === "Ingreso").forEach((m) => {
+    const nombre = m.medico_nombre || "Sin profesional";
+    const f = (filas[nombre] ||= { atendidos: new Set(), total: 0, cobrado: 0 });
+    const estado = m.estado_pago || "Pagado";
+    if (m.paciente_nombre) f.atendidos.add(m.paciente_nombre);
+    f.total += Number(m.monto || 0);
+    f.cobrado += estado === "Pagado" ? Number(m.monto || 0) : estado === "Abono" ? Number(m.monto_abonado || 0) : 0;
+  });
+  if (!Object.keys(filas).length) return null;
+  return (
+    <div className="surface mb-4 overflow-x-auto p-4">
+      <p className="mb-2 text-[13px] font-semibold">Ingresos por profesional</p>
+      <table className="w-full text-[12px]">
+        <thead>
+          <tr className="text-left text-muted-foreground">
+            <th>Profesional</th><th>Pacientes</th><th>Facturado</th><th>Cobrado</th><th>Por cobrar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(filas).map(([nombre, f]) => (
+            <tr key={nombre} className="border-t border-border">
+              <td className="py-1.5">{nombre}</td><td>{f.atendidos.size}</td>
+              <td>${money(f.total)}</td><td>${money(f.cobrado)}</td><td>${money(f.total - f.cobrado)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Finanzas() {
   const { user } = useAuth();
+  const limitado = esProfesionalLimitado(user);
   const { centro } = useCentroActivo();
   const ctx = obtenerContextoPanel({ user, centro });
   const [tab, setTab] = useState("movimientos");
@@ -237,7 +272,7 @@ function Finanzas() {
           },
           { id: "paquetes", label: "Paquetes, Membresías y Gift Cards", icon: Wallet },
           ...(!ctx.esSpa ? [{ id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck }] : []),
-        ].map((t) => (
+        ].filter((t) => !limitado || t.id === "movimientos").map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
@@ -253,6 +288,7 @@ function Finanzas() {
 
       {tab === "movimientos" && (
         <>
+          {!limitado && <ResumenProfesionales movimientos={movimientos} />}
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: "Ingresos totales", filtro: "Cobrado", valor: ingresos, icon: ArrowUpRight, tono: "text-emerald-600" },
@@ -355,13 +391,15 @@ function Finanzas() {
                           Bs {money((esIngreso ? cobrado(m) : Number(m.monto || 0)) * (Number(m.tasa_cambio) || Number(tasaDia) || 1))}
                         </span>
                       </div>
-                      <button
+                      {!limitado && (
+<button
                         onClick={() => eliminar(m)}
                         className="rounded-md p-1 text-destructive hover:bg-destructive/10"
                         title="Eliminar movimiento"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
+)}
                     </div>
                   </div>
                 );
