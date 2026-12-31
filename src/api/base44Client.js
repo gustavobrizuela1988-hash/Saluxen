@@ -1,3 +1,4 @@
+import { aplicarAlcance } from "@/lib/alcance";
 const STORAGE_PREFIX = "medicapp_local_db_v1:";
 const AUTH_KEY = "medicapp_local_auth_v1";
 const SEED_KEY = "medicapp_local_seeded_v2";
@@ -319,7 +320,7 @@ function sortRows(rows, sortField) {
 }
 
 function createEntityApi(entityName) {
-  return {
+  const api = {
     async list(sortOrOptions, limitMaybe) {
       const { sort, limit } = normalizeOptions(sortOrOptions, limitMaybe);
       if (await isCloudEnabled()) {
@@ -496,6 +497,22 @@ function createEntityApi(entityName) {
     async importEntities(rows = []) {
       return this.bulkCreate(rows);
     },
+  };
+  const completo = (nombre) =>
+    isCloudEnabled().then((nube) => {
+      if (nube) return callCloud({ action: "list", entity: nombre, limit: 1000 });
+      return { items: readStore(nombre) };
+    });
+  const limitar = (res) => aplicarAlcance(entityName, res, readSessionUser(), completo);
+  const { list, filter, create } = api;
+  return {
+    ...api,
+    list: async (...a) => limitar(await list(...a)),
+    filter: async (...a) => limitar(await filter(...a)),
+    create: (data = {}) =>
+      create(["Paciente", "Consulta", "Cita", "Tratamiento"].includes(entityName)
+        ? { creado_por: readSessionUser()?.id || "", ...data }
+        : data),
   };
 }
 
