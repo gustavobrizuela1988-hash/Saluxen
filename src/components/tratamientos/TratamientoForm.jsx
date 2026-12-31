@@ -1,3 +1,5 @@
+import { useAuth } from "@/lib/AuthContext";
+import { esProfesionalLimitado } from "@/lib/alcance";
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { conCentro } from "@/lib/centroActual";
@@ -32,6 +34,9 @@ export default function TratamientoForm({ open, onOpenChange, tratamiento, pacie
     }
   }, [open, tratamiento]);
 
+  const { user } = useAuth();
+  const propia = user?.especialidad || medicos[0]?.especialidad_principal;
+  const listaEsp = esProfesionalLimitado(user) && propia ? [{ id: propia, nombre: propia }] : especialidades;
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const saldo = Number(form.monto_total || 0) - Number(form.monto_abonado || 0);
 
@@ -90,7 +95,7 @@ export default function TratamientoForm({ open, onOpenChange, tratamiento, pacie
             <Field label="Especialidad">
               <Select value={form.especialidad} onChange={set("especialidad")}>
                 <option value="">Seleccione…</option>
-                {especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
+                {listaEsp.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
               </Select>
             </Field>
           </div>
