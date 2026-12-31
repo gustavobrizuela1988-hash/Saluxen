@@ -17,6 +17,7 @@ function VerificarDocumento() {
   const { consultaId, tipo } = Route.useParams();
   const [consulta, setConsulta] = useState(null);
   const [config, setConfig] = useState(null);
+  const [centro, setCentro] = useState(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -81,15 +82,16 @@ function VerificarDocumento() {
           }
         }
         setConsulta(c);
+        // Solo la marca del centro que emitió el documento, nunca la de otro cliente.
         if (c?.centro_id) {
-          const cfgPage = await base44.entities.Configuracion.filter(
-            { centro_id: c.centro_id },
-            { limit: 1 }
-          );
-          setConfig((cfgPage?.items || [])[0] || null);
-        } else {
-          const cfgPage = await base44.entities.Configuracion.list({ limit: 1 });
-          setConfig((cfgPage?.items || [])[0] || null);
+          const [cfgPage, ce] = await Promise.all([
+            base44.entities.Configuracion.filter({ centro_id: c.centro_id }, { limit: 20 }),
+            base44.entities.Centro.get(c.centro_id).catch(() => null),
+          ]);
+          const lista = cfgPage?.items || [];
+          const cfg = lista.find((x) => x.logo_url || x.logo_recibo_url) || lista[0] || null;
+          setCentro(ce);
+          setConfig(cfg || ce?.logo_url ? { ...cfg, logo_url: cfg?.logo_url || ce?.logo_url } : null);
         }
       } finally {
         setCargando(false);
@@ -134,7 +136,7 @@ function VerificarDocumento() {
       </div>
 
       <div className="overflow-x-auto">
-        <DocLayout consulta={consulta} config={config} tipo={tipo}>
+        <DocLayout centroActivo={centro} consulta={consulta} config={config} tipo={tipo}>
           <CuerpoDocumento consulta={conCampos} tipo={tipo} />
         </DocLayout>
       </div>
