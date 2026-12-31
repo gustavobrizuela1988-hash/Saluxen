@@ -1,3 +1,4 @@
+import { porCentro } from "@/lib/areas";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Clock, LogIn, LogOut, Pencil, Plus, Sparkles, Stethoscope } from "lucide-react";
@@ -39,15 +40,15 @@ function Medicos() {
       base44.entities.Consulta.filter(f, { sort: "-fecha_consulta", limit: 500 }),
       base44.entities.AsistenciaPersonal.filter({ ...f, fecha: hoy }, { limit: 100 }),
     ]);
-    setMedicos(m?.items || []);
-    setEspecialidades(e?.items || []);
+    setMedicos(porCentro(m?.items || [], centro, "especialidad_principal"));
+    setEspecialidades(porCentro(e?.items || [], centro, "nombre"));
     setSesiones(cons?.items || []);
     setAsistencias(asist?.items || []);
   };
 
   useEffect(() => {
     cargar();
-  }, []);
+  }, [centro?.id]);
 
   const sesionesPeriodo = useMemo(() => {
     const ahora = new Date();
