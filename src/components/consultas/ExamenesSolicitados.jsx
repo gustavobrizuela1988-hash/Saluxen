@@ -28,8 +28,9 @@ const PANELES = [
   },
 ];
 
-export default function ExamenesSolicitados({ value = "", onChange }) {
-  const [abierto, setAbierto] = useState("laboratorio");
+export default function ExamenesSolicitados({ value = "", onChange, soloImagenes = false }) {
+  const [abierto, setAbierto] = useState(soloImagenes ? "imagenes" : "laboratorio");
+  const paneles = soloImagenes ? PANELES.filter((p) => p.id === "imagenes") : PANELES;
 
   const lista = String(value || "")
     .split(",")
@@ -46,7 +47,7 @@ export default function ExamenesSolicitados({ value = "", onChange }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        {PANELES.map((p) => (
+        {paneles.map((p) => (
           <button
             key={p.id}
             type="button"
@@ -58,13 +59,13 @@ export default function ExamenesSolicitados({ value = "", onChange }) {
                 : "border-border text-foreground/70 hover:bg-secondary"
             )}
           >
-            <p.icon className="h-3.5 w-3.5" /> {p.label}
+            <p.icon className="h-3.5 w-3.5" /> {soloImagenes ? "Rayos X" : p.label}
             <ChevronDown className={cn("h-3 w-3 transition-transform", abierto === p.id && "rotate-180")} />
           </button>
         ))}
       </div>
 
-      {PANELES.filter((p) => p.id === abierto).map((p) => (
+      {paneles.filter((p) => p.id === abierto).map((p) => (
         <div key={p.id} className="max-h-64 overflow-y-auto rounded-xl border border-border bg-secondary/30 p-3">
           {p.grupos.map((g) => (
             <div key={g.titulo} className="mb-2.5 last:mb-0">
