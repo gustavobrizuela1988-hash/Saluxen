@@ -1,3 +1,4 @@
+import { esAreaSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
@@ -47,9 +48,7 @@ export default function DocumentoPreview({ consultaId, tipo, open, onOpenChange 
   }, [open, consultaId, tipo]);
 
   const conCampos = consulta ? { ...consulta, __campos: camposEspecialidad(consulta) } : null;
-  const esSpa =
-    /spa|est[eé]tica/i.test(consulta?.especialidad || "") ||
-    (Array.isArray(consulta?.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+  const esSpa = esAreaSpa(consulta?.especialidad);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
