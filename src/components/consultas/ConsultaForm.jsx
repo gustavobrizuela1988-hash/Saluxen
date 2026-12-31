@@ -375,6 +375,8 @@ function ConsultaClinicaForm({ consultaId = null, pacienteId = "" }) {
               categoria: "Consulta",
               concepto: `${form.tipo_atencion} · ${payload.paciente_nombre}`,
               monto: tarifa,
+              estado_pago: "Pendiente",
+              metodo_pago: "Pendiente",
               paciente_nombre: payload.paciente_nombre,
               medico_nombre: payload.medico_nombre,
               referencia: idConsulta,
