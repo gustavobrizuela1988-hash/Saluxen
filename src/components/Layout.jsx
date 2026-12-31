@@ -1,5 +1,6 @@
+import { rutaPermitida } from "@/lib/alcance";
 import { useState } from "react";
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import BrandMark from "@/components/BrandMark";
@@ -18,6 +19,8 @@ const TEMAS_FONDO = {
 };
 
 export default function Layout() {
+  const { pathname } = useLocation();
+  const { user, features } = useCentroActivo();
   const [open, setOpen] = useState(false);
   const { centro, esPropietario } = useCentroActivo();
   const { marca, primario, secundario } = useMarca();
@@ -98,7 +101,7 @@ export default function Layout() {
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
-          <Outlet />
+          {rutaPermitida(pathname, user, features) ? <Outlet /> : <p className="p-8 text-center text-[13px]">No tienes permiso para ver esta sección.</p>}
         </main>
       </div>
       <DrHelpWidget />
