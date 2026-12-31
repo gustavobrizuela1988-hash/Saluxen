@@ -1,3 +1,4 @@
+import { porCentro } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -45,7 +46,7 @@ function Especialidades() {
         items = page?.items || [];
       }
     }
-    setLista(items);
+    setLista(porCentro(items, cId ? await base44.entities.Centro.get(cId).catch(() => null) : null, "nombre"));
     setCargando(false);
   };
 
