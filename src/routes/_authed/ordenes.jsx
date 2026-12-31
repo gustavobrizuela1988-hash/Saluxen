@@ -1,3 +1,4 @@
+import { perfilDe } from "@/lib/perfil";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, FileDown, FileText, Mail, MessageCircle, Printer, Search } from "lucide-react";
@@ -250,7 +251,8 @@ function Ordenes() {
                         pacienteId={o.paciente_id}
                         pacienteNombre={o.paciente_nombre}
                         idConsulta={o.id_consulta}
-                        titulo="Paso 2 · Resultados vinculados a esta orden"
+                        soloImagen={perfilDe(o.especialidad).examenes === "ninguno"}
+                        titulo={perfilDe(o.especialidad).examenes === "ninguno" ? "Foto de radiografía (opcional)" : "Paso 2 · Resultados vinculados a esta orden"}
                       />
                     </div>
                   </div>
@@ -264,7 +266,7 @@ function Ordenes() {
                       {ESTADOS_ORDEN.map((e) => <option key={e}>{e}</option>)}
                     </Select>
                     <div className="space-y-1">
-                      {Object.entries(DOC_TIPOS).map(([tipo, meta]) => {
+                      {Object.entries(DOC_TIPOS).filter(([t]) => perfilDe(o.especialidad).documentos.includes(t)).map(([tipo, meta]) => {
                         const emitido = docs.find((d) => d.tipo === tipo);
                         return (
                           <DocumentoLink
