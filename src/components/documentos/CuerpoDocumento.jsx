@@ -1,3 +1,4 @@
+import { esAreaSpa } from "@/lib/areas";
 import { fmtFecha, money } from "@/lib/clinica";
 
 function Diagnostico({ consulta }) {
@@ -70,9 +71,7 @@ function Bloque({ label, children }) {
 }
 
 export default function CuerpoDocumento({ consulta, tipo }) {
-  const esSpa =
-    /spa|est[eé]tica/i.test(consulta?.especialidad || "") ||
-    (Array.isArray(consulta?.procedimientos_lista) && consulta.procedimientos_lista.length > 0);
+  const esSpa = esAreaSpa(consulta?.especialidad);
 
   if (esSpa) {
     const lista =
