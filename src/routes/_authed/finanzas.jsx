@@ -1,3 +1,4 @@
+import CobroConsulta from "@/components/finanzas/CobroConsulta";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, CreditCard, Package, Plus, RefreshCw, ShieldCheck, Tag, Trash2, Wallet } from "lucide-react";
@@ -119,10 +120,14 @@ function Finanzas() {
     return movimientos.filter((m) => m.tipo === tipo);
   }, [movimientos, tipo]);
 
-  const ingresos = movimientos.filter((m) => m.tipo === "Ingreso" && (m.estado_pago || "Pagado") === "Pagado").reduce((t, m) => t + Number(m.monto || 0), 0);
+  const cobrado = (m) => {
+    const estado = m.estado_pago || "Pagado";
+    return estado === "Pagado" ? Number(m.monto || 0) : estado === "Abono" ? Number(m.monto_abonado || 0) : 0;
+  };
+  const ingresos = movimientos.filter((m) => m.tipo === "Ingreso").reduce((t, m) => t + cobrado(m), 0);
   const pendientesCobro = movimientos
-    .filter((m) => m.tipo === "Ingreso" && (m.estado_pago || "Pagado") === "Pendiente")
-    .reduce((t, m) => t + Number(m.monto || 0), 0);
+    .filter((m) => m.tipo === "Ingreso" && ["Pendiente", "Abono"].includes(m.estado_pago))
+    .reduce((t, m) => t + Number(m.monto || 0) - cobrado(m), 0);
   const enCredito = movimientos
     .filter((m) => m.tipo === "Ingreso" && m.estado_pago === "Crédito")
     .reduce((t, m) => t + Number(m.monto || 0), 0);
@@ -333,14 +338,7 @@ function Finanzas() {
                     </button>
                     <div className="flex items-center gap-2">
                       {esIngreso && (
-                        <button
-                          type="button"
-                          onClick={() => abrirCobro(m)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary"
-                        >
-                          <CheckCircle2 className="h-3 w-3 text-primary" />
-                          {estadoPago === "Pagado" ? "Pago / Editar" : "Registrar cobro"}
-                        </button>
+                        <CobroConsulta movimiento={m} consulta={{ paciente_nombre: m.paciente_nombre || m.concepto }} onSaved={cargar} />
                       )}
                       <div className="text-right">
                         <span className={cn("block font-heading text-[15px] font-semibold", esIngreso ? "text-emerald-600" : "text-destructive")}>
@@ -374,58 +372,7 @@ function Finanzas() {
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}
       {detalle && <DetalleMovimiento movimiento={detalle} open={!!detalle} onClose={() => setDetalle(null)} />}
 
-      <Dialog open={!!cobroItem} onOpenChange={(v) => !v && setCobroItem(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Registrar cobro / estado de pago</DialogTitle>
-          </DialogHeader>
-          {cobroItem && (
-            <form onSubmit={guardarCobro} className="space-y-3">
-              <div className="rounded-xl border border-border bg-secondary/30 p-3 text-[12px]">
-                <p className="font-semibold text-foreground">{cobroItem.concepto || cobroItem.categoria}</p>
-                <p className="text-muted-foreground">
-                  Monto: <strong className="text-primary">${money(cobroItem.monto)}</strong> ·{" "}
-                  Bs {money(Number(cobroItem.monto || 0) * (Number(tasaDia) || 1))} (Tasa BCV {money(tasaDia)})
-                </p>
-              </div>
-              <Field label="Estado del pago">
-                <Select value={cobroEstado} onChange={(e) => setCobroEstado(e.target.value)}>
-                  <option value="Pagado">Pagado</option>
-                  <option value="Pendiente">Pendiente por cobrar</option>
-                  <option value="Crédito">Crédito / Abono pendiente</option>
-                </Select>
-              </Field>
-              {cobroEstado !== "Pendiente" && (
-                <>
-                  <Field label="Forma de pago">
-                    <Select value={cobroMetodo} onChange={(e) => setCobroMetodo(e.target.value)}>
-                      <option value="Efectivo ($)">Efectivo ($)</option>
-                      <option value="Efectivo (Bs)">Efectivo (Bs)</option>
-                      <option value="Pago Móvil">Pago Móvil</option>
-                      <option value="Zelle">Zelle</option>
-                      <option value="Binance">Binance</option>
-                      <option value="Punto de Venta">Punto de Venta</option>
-                      <option value="Transferencia">Transferencia</option>
-                      <option value="Paquete / Créditos">Paquete / Créditos</option>
-                    </Select>
-                  </Field>
-                  <Field label="Referencia / Teléfono (opcional)" hint="Ej. últimos 4-6 dígitos o teléfono de Pago Móvil">
-                    <TextInput
-                      value={cobroRef}
-                      onChange={(e) => setCobroRef(e.target.value)}
-                      placeholder="Ref. 123456 · 0412-0000000"
-                    />
-                  </Field>
-                </>
-              )}
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => setCobroItem(null)}>Cancelar</Button>
-                <Button type="submit">Guardar cobro</Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      
     </div>
   );
 }
