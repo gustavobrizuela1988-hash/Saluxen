@@ -20,7 +20,6 @@ const PERIODOS = [
 ];
 
 function rango(periodo) {
-  const { centro } = useCentroActivo();
   const hoy = new Date();
   const fin = new Date(hoy);
   let inicio = new Date(hoy);
@@ -56,6 +55,7 @@ function Barras({ filas, etiqueta, dinero = false }) {
 }
 
 function Reportes() {
+  const { centro } = useCentroActivo();
   const [periodo, setPeriodo] = useState("mes");
   const [cargando, setCargando] = useState(true);
   const [consultas, setConsultas] = useState([]);
