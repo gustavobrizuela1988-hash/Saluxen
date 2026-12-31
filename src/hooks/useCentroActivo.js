@@ -1,3 +1,4 @@
+import { esProfesionalLimitado } from "@/lib/alcance";
 import { useEffect, useState } from "react";
 import { catalogo } from "@/lib/catalogo";
 import { useAuth } from "@/lib/AuthContext";
@@ -59,6 +60,9 @@ export default function useCentroActivo() {
   } else {
     features = centro ? featuresDe(centro.modulo) : TODAS_LAS_FEATURES;
   }
+
+  // Todo profesional tiene su propia caja (solo ve sus cobros).
+  if (esProfesionalLimitado(user) && !features.includes("finanzas")) features = [...features, "finanzas"];
 
   return { centro, cargando, esPropietario, enCentro, features, user };
 }
