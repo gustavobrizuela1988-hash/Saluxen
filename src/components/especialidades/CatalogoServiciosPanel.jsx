@@ -1,3 +1,4 @@
+import { esAreaSpa, esCentroSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Clock, Pencil, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,13 +31,18 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(VACIO);
   const [sembrando, setSembrando] = useState(false);
+  const [esSpa, setEsSpa] = useState(false);
 
   const cargar = async () => {
     setCargando(true);
     try {
       const f = await filtroCentro();
       const page = await base44.entities.ServicioClinico.filter(f, { sort: "orden", limit: 300 });
-      setServicios(page?.items || []);
+      const id = await centroIdActual();
+      const c = id ? await base44.entities.Centro.get(id).catch(() => null) : null;
+      setEsSpa(esCentroSpa(c));
+      // En clínica no se muestran servicios de spa.
+      setServicios((page?.items || []).filter((x) => esCentroSpa(c) || !esAreaSpa(x.especialidad || x.area || x.nombre)));
     } finally {
       setCargando(false);
     }
@@ -146,10 +152,12 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {esSpa && (
           <Button type="button" variant="outline" onClick={cargarIniciales} disabled={sembrando}>
             <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-            {sembrando ? "Cargando…" : "Cargar catálogo inicial Spa y Nutrición"}
+            {sembrando ? "Cargando…" : "Cargar catálogo inicial Spa"}
           </Button>
+          )}
           <Button type="button" onClick={abrirNuevo}>
             <Plus className="h-3.5 w-3.5" /> Nuevo servicio
           </Button>
@@ -167,7 +175,7 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
         <p className="text-[12px] text-muted-foreground">Cargando servicios…</p>
       ) : visibles.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border py-8 text-center text-[12px] text-muted-foreground">
-          Sin servicios registrados. Pulsa "Cargar catálogo inicial Spa y Nutrición" o "Nuevo servicio".
+          Sin servicios registrados. Pulsa "Nuevo servicio".
         </p>
       ) : (
         <div className="space-y-2">
