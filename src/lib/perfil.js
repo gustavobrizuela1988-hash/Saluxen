@@ -1,11 +1,11 @@
 // Única fuente de verdad: qué muestra la consulta según la especialidad.
 // Aplica a todo centro y usuario, nuevo o existente. Una especialidad desconocida usa BASE.
-const BASE = { signos: true, cie10: true, examen: true, examenes: "todo", procedimientos: ["Consulta / evaluación", "Control", "Procedimiento menor"] };
+const BASE = { documentos: ["recipe", "informe", "laboratorio", "reposo"], documentos: ["recipe", "informe", "laboratorio", "reposo"], signos: true, cie10: true, examen: true, examenes: "todo", procedimientos: ["Consulta / evaluación", "Control", "Procedimiento menor"] };
 const p = (patron, cambios) => [patron, { ...BASE, ...cambios }];
 const lista = (...x) => ["Consulta / evaluación", "Control", ...x];
 
 const PERFILES = [
-  p(/odontolog/, { signos: false, cie10: false, examen: false, examenes: "imagenes", procedimientos: ["Evaluación / diagnóstico", "Limpieza (profilaxis)", "Resina / restauración", "Endodoncia", "Extracción", "Cirugía de cordales", "Ortodoncia (control)", "Blanqueamiento", "Corona / prótesis", "Implante", "Tratamiento periodontal", "Sellantes / flúor", "Radiografía"] }),
+  p(/odontolog/, { signos: false, cie10: false, examen: false, examenes: "ninguno", documentos: ["reposo"], procedimientos: ["Evaluación / diagnóstico", "Limpieza (profilaxis)", "Resina / restauración", "Endodoncia", "Extracción", "Cirugía de cordales", "Ortodoncia (control)", "Blanqueamiento", "Corona / prótesis", "Implante", "Tratamiento periodontal", "Sellantes / flúor", "Radiografía"] }),
   p(/psicolog/, { signos: false, examen: false, examenes: "ninguno", procedimientos: lista("Terapia individual", "Terapia de pareja", "Terapia familiar", "Aplicación de pruebas") }),
   p(/psiquiatr/, { procedimientos: lista("Psicoterapia", "Ajuste de tratamiento") }),
   p(/nutrici/, { examen: false, procedimientos: lista("Antropometría", "Plan de alimentación") }),
@@ -22,5 +22,7 @@ const PERFILES = [
 
 export function perfilDe(especialidad) {
   const e = String(especialidad || "").toLowerCase();
+  // Sin especialidad elegida no se muestra nada específico.
+  if (!e) return { ...BASE, signos: false, examen: false, examenes: "ninguno", procedimientos: [] };
   return PERFILES.find(([patron]) => patron.test(e))?.[1] || BASE;
 }
