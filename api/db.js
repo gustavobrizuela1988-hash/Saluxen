@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import {
   ALLOWED_ENTITIES,
+  GLOBAL_ENTITIES,
   checkLoginRateLimit,
   clearLoginFailures,
   clearSessionCookie,
@@ -183,7 +184,30 @@ function getClientIp(req) {
 
 function sanitizeOut(entity, item) {
   if (entity === "User") return sanitizeUser(item);
+  if (entity === "ConfiguracionWhatsApp" && item) {
+    // Las claves de WhatsApp nunca salen del servidor
+    const copy = { ...item };
+    if (copy.token) copy.token = String(copy.token).startsWith("EAA") ? "EAA" + MASK : MASK;
+    if (copy.bridge_key) copy.bridge_key = MASK;
+    return copy;
+  }
   return item;
+}
+
+const MASK = "••••••••";
+const PROTECTED_CENTRO = ["id", "modulo", "estado", "mensualidad", "fecha_alta", "admin_email", "demo_codigo", "demo_activo", "especialidades", "todas_especialidades"];
+
+// Descarta del cambio lo que este usuario no debe sobrescribir
+function cleanInput(entity, input, user) {
+  const out = { ...(input || {}) };
+  if (entity === "ConfiguracionWhatsApp") {
+    for (const k of ["token", "bridge_key"]) if (String(out[k] || "").includes("•")) delete out[k];
+  }
+  if (user.role !== "admin") {
+    delete out.centro_id;
+    if (entity === "Centro") for (const k of PROTECTED_CENTRO) delete out[k];
+  }
+  return out;
 }
 
 export default async function handler(req, res) {
@@ -505,7 +529,7 @@ export default async function handler(req, res) {
 
     if (action === "filter") {
       const safeQuery = { ...(query || {}) };
-      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+      if (forceCentro && !GLOBAL_ENTITIES.has(entity) && entity !== "Centro") {
         safeQuery.centro_id = sessionUser.centro_id;
       }
       const all = await readAll(p, entity);
@@ -526,7 +550,7 @@ export default async function handler(req, res) {
 
     if (action === "count") {
       const safeQuery = { ...(query || {}) };
-      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+      if (forceCentro && !GLOBAL_ENTITIES.has(entity) && entity !== "Centro") {
         safeQuery.centro_id = sessionUser.centro_id;
       }
       const all = await readAll(p, entity);
@@ -537,7 +561,7 @@ export default async function handler(req, res) {
 
     if (action === "aggregate") {
       const safeQuery = { ...(query || {}) };
-      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+      if (forceCentro && !GLOBAL_ENTITIES.has(entity) && entity !== "Centro") {
         safeQuery.centro_id = sessionUser.centro_id;
       }
       const all = await readAll(p, entity);
@@ -563,48 +587,34 @@ export default async function handler(req, res) {
       return res.status(200).json({ rows: Array.from(groups.values()) });
     }
 
-    if (action === "create") {
+    if (action === "create" || action === "bulkCreate") {
       const now = new Date().toISOString();
-      const record = {
-        id: data?.id || randomUUID(),
-        created_date: data?.created_date || now,
-        updated_date: now,
-        ...(data || {}),
-      };
-      if (forceCentro) {
-        record.centro_id = sessionUser.centro_id;
-      }
-      await p.query(
-        `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
-         VALUES ($1, $2, $3::jsonb, NOW(), NOW())
-         ON CONFLICT (entity, id) DO UPDATE SET data = EXCLUDED.data, updated_date = NOW()`,
-        [entity, record.id, JSON.stringify(record)]
-      );
-      return res.status(200).json({ item: record });
-    }
-
-    if (action === "bulkCreate") {
-      const created = [];
-      const now = new Date().toISOString();
-      for (const item of items || []) {
+      const incoming = action === "create" ? [data] : items || [];
+      const records = [];
+      for (const item of incoming) {
         const record = {
+          ...cleanInput(entity, item, sessionUser),
           id: item?.id || randomUUID(),
           created_date: item?.created_date || now,
           updated_date: now,
-          ...item,
         };
-        if (forceCentro) {
-          record.centro_id = sessionUser.centro_id;
+        if (forceCentro) record.centro_id = sessionUser.centro_id;
+        const previous = await readById(p, entity, record.id);
+        if (previous && !rowVisibleForUser(entity, previous, sessionUser)) {
+          return res.status(403).json({ error: "Acceso denegado." });
         }
+        records.push(record);
+      }
+      for (const record of records) {
         await p.query(
           `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
            VALUES ($1, $2, $3::jsonb, NOW(), NOW())
            ON CONFLICT (entity, id) DO UPDATE SET data = EXCLUDED.data, updated_date = NOW()`,
           [entity, record.id, JSON.stringify(record)]
         );
-        created.push(record);
       }
-      return res.status(200).json({ items: created });
+      const out = records.map((r) => sanitizeOut(entity, r));
+      return res.status(200).json(action === "create" ? { item: out[0] } : { items: out });
     }
 
     if (action === "update") {
@@ -613,22 +623,20 @@ export default async function handler(req, res) {
       if (!rowVisibleForUser(entity, existing, sessionUser)) {
         return res.status(403).json({ error: "Acceso denegado." });
       }
-      const safePatch = { ...(patch || {}) };
-      if (forceCentro) delete safePatch.centro_id;
+      const safePatch = cleanInput(entity, patch, sessionUser);
       const updated = { ...existing, ...safePatch, updated_date: new Date().toISOString() };
       await p.query(
         `UPDATE medicapp_records SET data = $3::jsonb, updated_date = NOW() WHERE entity = $1 AND id = $2`,
         [entity, String(id), JSON.stringify(updated)]
       );
-      return res.status(200).json({ item: updated });
+      return res.status(200).json({ item: sanitizeOut(entity, updated) });
     }
 
     if (action === "updateMany") {
       const all = await readAll(p, entity);
       let count = 0;
       const now = new Date().toISOString();
-      const safePatch = { ...(patch || {}) };
-      if (forceCentro) delete safePatch.centro_id;
+      const safePatch = cleanInput(entity, patch, sessionUser);
       for (const row of all) {
         if (!rowVisibleForUser(entity, row, sessionUser) || !matchesQuery(row, query)) continue;
         count += 1;
