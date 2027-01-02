@@ -3,12 +3,10 @@ import { Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { AREAS_SPA_CATALOGO } from "@/lib/especialidades";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money } from "@/lib/clinica";
 
-const AREAS_SPA = AREAS_SPA_CATALOGO;
 const AREAS_NUTRI = ["Nutrición", "General"];
 const AREAS_MED = [
   "General",
@@ -19,12 +17,11 @@ const AREAS_MED = [
   "Dermatología",
   "Odontología",
   "Laboratorio",
-  ...AREAS_SPA,
   "Nutrición",
 ];
 
-export default function TarifarioTab({ esSpa = false, esNutricion = false }) {
-  const AREAS = esSpa ? AREAS_SPA : esNutricion ? AREAS_NUTRI : AREAS_MED;
+export default function TarifarioTab({ esNutricion = false }) {
+  const AREAS = esNutricion ? AREAS_NUTRI : AREAS_MED;
   const VACIO = { nombre: "", area: AREAS[0], costo_interno: "0", precio: "0", notas: "" };
   const [tarifas, setTarifas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -75,9 +72,7 @@ export default function TarifarioTab({ esSpa = false, esNutricion = false }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12.5px] text-muted-foreground">
-          {esSpa
-            ? "Define y edita los precios de cada procedimiento de Spa por área."
-            : "Define y edita los precios de consultas, procedimientos, vacunas y tratamientos por especialidad."}
+          Define y edita los precios de consultas, procedimientos, vacunas y tratamientos por especialidad.
         </p>
         <Button onClick={() => { setEditando(null); setForm(VACIO); setOpen(true); }}>
           <Plus className="h-3.5 w-3.5" /> Nuevo precio / tratamiento

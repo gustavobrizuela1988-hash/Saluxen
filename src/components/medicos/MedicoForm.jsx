@@ -3,18 +3,19 @@ import { Plus, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { invalidarCatalogo } from "@/lib/catalogo";
 import { conCentro, centroIdActual } from "@/lib/centroActual";
-import { AREAS_SPA_CATALOGO, ROLES_SPA_CATALOGO, asegurarEspecialidadCentro } from "@/lib/especialidades";
+import { asegurarEspecialidadCentro } from "@/lib/especialidades";
 import { DIAS_ORDEN, resumenHorarios } from "@/lib/horarios";
-import { useAuth } from "@/lib/AuthContext";
-import useCentroActivo from "@/hooks/useCentroActivo";
-import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 
-const AREAS_CAPACITACION_MED = [
-  ...AREAS_SPA_CATALOGO,
+const AREAS_CAPACITACION = [
+  "Medicina General",
+  "Pediatría",
+  "Ginecología",
+  "Cardiología",
+  "Dermatología",
+  "Odontología",
   "Nutrición",
-  "Consulta médica general",
 ];
 
 const VACIO = {
@@ -34,12 +35,6 @@ const VACIO = {
 const BLOQUE_VACIO = { dia: "Lunes", inicio: "08:00", fin: "13:00", intervalo: 30 };
 
 export default function MedicoForm({ open, onOpenChange, medico, especialidades, onSaved }) {
-  const { user } = useAuth();
-  const { centro } = useCentroActivo();
-  const ctx = obtenerContextoPanel({ user, centro });
-  const esSpa = ctx.esSpa;
-  const AREAS_CAPACITACION = esSpa ? AREAS_SPA_CATALOGO : AREAS_CAPACITACION_MED;
-
   const [form, setForm] = useState(VACIO);
   const [horarios, setHorarios] = useState([]);
   const [areasCapacitacion, setAreasCapacitacion] = useState([]);
@@ -118,9 +113,7 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {esSpa
-              ? medico ? "Editar especialista / terapeuta" : "Nuevo especialista / terapeuta"
-              : medico ? "Editar médico" : "Nuevo médico"}
+            {medico ? "Editar médico" : "Nuevo médico"}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={guardar} className="space-y-3">
@@ -128,37 +121,23 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
             <TextInput
               value={form.nombre_completo}
               onChange={set("nombre_completo")}
-              placeholder={esSpa ? "Ej. Valeria Mendoza" : "Dra. Elena Suárez"}
+              placeholder="Dra. Elena Suárez"
             />
           </Field>
-          {esSpa ? (
-            <Field label="Rol o área principal a la que se dedica">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Especialidad principal">
               <Select value={form.especialidad_principal} onChange={set("especialidad_principal")}>
-                <option value="">Seleccione un rol…</option>
-                {ROLES_SPA_CATALOGO.map((r) => <option key={r} value={r}>{r}</option>)}
-                {form.especialidad_principal && !ROLES_SPA_CATALOGO.includes(form.especialidad_principal) && (
-                  <option value={form.especialidad_principal}>{form.especialidad_principal}</option>
-                )}
+                <option value="">Seleccione…</option>
+                {especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
               </Select>
             </Field>
-          ) : (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Especialidad principal">
-                  <Select value={form.especialidad_principal} onChange={set("especialidad_principal")}>
-                    <option value="">Seleccione…</option>
-                    {especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
-                  </Select>
-                </Field>
-                <Field label="Colegiatura / MPPS">
-                  <TextInput value={form.colegiatura_mpps} onChange={set("colegiatura_mpps")} placeholder="MPPS 12345" />
-                </Field>
-              </div>
-              <Field label="Especialidades secundarias" hint="Separadas por coma.">
-                <TextInput value={form.especialidades_secundarias} onChange={set("especialidades_secundarias")} />
-              </Field>
-            </>
-          )}
+            <Field label="Colegiatura / MPPS">
+              <TextInput value={form.colegiatura_mpps} onChange={set("colegiatura_mpps")} placeholder="MPPS 12345" />
+            </Field>
+          </div>
+          <Field label="Especialidades secundarias" hint="Separadas por coma.">
+            <TextInput value={form.especialidades_secundarias} onChange={set("especialidades_secundarias")} />
+          </Field>
           <div className="rounded-xl border border-border bg-secondary/25 p-3">
             <p className="field-label mb-2">Áreas / Procedimientos en los que está capacitado</p>
             <div className="flex flex-wrap gap-1.5">
@@ -184,30 +163,24 @@ export default function MedicoForm({ open, onOpenChange, medico, especialidades,
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {!esSpa && (
-              <>
-                <Field label="Consultorio / sede">
-                  <TextInput value={form.consultorio_sede} onChange={set("consultorio_sede")} placeholder="Sede Centro" />
-                </Field>
-                <Field label="Tarifa de consulta ($)">
-                  <TextInput type="number" step="0.01" value={form.tarifa_consulta} onChange={set("tarifa_consulta")} />
-                </Field>
-              </>
-            )}
+            <Field label="Consultorio / sede">
+              <TextInput value={form.consultorio_sede} onChange={set("consultorio_sede")} placeholder="Sede Centro" />
+            </Field>
+            <Field label="Tarifa de consulta ($)">
+              <TextInput type="number" step="0.01" value={form.tarifa_consulta} onChange={set("tarifa_consulta")} />
+            </Field>
             <Field label="Teléfono">
               <TextInput value={form.telefono} onChange={set("telefono")} placeholder="0412-0000000" />
             </Field>
-            <Field label={esSpa ? "Correo (opcional)" : "Correo"}>
+            <Field label="Correo">
               <TextInput type="email" value={form.correo} onChange={set("correo")} placeholder="opcional@correo.com" />
             </Field>
-            <Field label={esSpa ? "Máx. clientes por día" : "Máx. pacientes por día"} hint="Al llenarse, el portal ofrece los días siguientes.">
+            <Field label="Máx. pacientes por día" hint="Al llenarse, el portal ofrece los días siguientes.">
               <TextInput type="number" min="0" value={form.max_pacientes_dia} onChange={set("max_pacientes_dia")} placeholder="15" />
             </Field>
-            {!esSpa && (
-              <Field label="Correo Google Calendar (opcional)">
-                <TextInput type="email" value={form.google_calendar_email} onChange={set("google_calendar_email")} placeholder="doctor@gmail.com" />
-              </Field>
-            )}
+            <Field label="Correo Google Calendar (opcional)">
+              <TextInput type="email" value={form.google_calendar_email} onChange={set("google_calendar_email")} placeholder="doctor@gmail.com" />
+            </Field>
           </div>
 
           <div className="rounded-xl border border-border bg-secondary/25 p-3">

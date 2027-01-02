@@ -5,7 +5,7 @@ import { Button, Field, TextInput } from "@/components/forms/FormField";
 
 // Identidad de marca del centro: nombre comercial, logo y colores propios
 // que se aplican a su cabecera, panel y documentos sin afectar a otros centros.
-export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
+export default function IdentidadMarca({ form, set, setForm }) {
   const fileRef = useRef(null);
   const fileReciboRef = useRef(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -40,30 +40,20 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
 
   const toggle = (clave) => (e) => set(clave)({ target: { value: e.target.checked } });
 
-  const temas = esSpa
-    ? [
-        { nombre: "Esmeralda Spa", p: "#12736b", s: "#c8963e" },
-        { nombre: "Rosa Cuarzo", p: "#be185d", s: "#f59e0b" },
-        { nombre: "Lavanda Zen", p: "#6d28d9", s: "#ec4899" },
-        { nombre: "Dorado Boutique", p: "#92400e", s: "#d97706" },
-        { nombre: "Verde Botánico", p: "#15803d", s: "#84cc16" },
-      ]
-    : [
-        { nombre: "Esmeralda Clínica", p: "#12736b", s: "#c8963e" },
-        { nombre: "Azul Médico", p: "#1d4ed8", s: "#0ea5e9" },
-        { nombre: "Violeta Hospital", p: "#6d28d9", s: "#ec4899" },
-        { nombre: "Borgoña", p: "#9f1239", s: "#d97706" },
-      ];
+  const temas = [
+    { nombre: "Esmeralda Clínica", p: "#12736b", s: "#c8963e" },
+    { nombre: "Azul Médico", p: "#1d4ed8", s: "#0ea5e9" },
+    { nombre: "Violeta Hospital", p: "#6d28d9", s: "#ec4899" },
+    { nombre: "Borgoña", p: "#9f1239", s: "#d97706" },
+  ];
 
   return (
     <section className="surface p-5">
       <h2 className="mb-1 text-[14px] font-semibold">
-        {esSpa ? "Marca, Tema y Look & Feel del Spa" : "Marca e identidad del centro"}
+        Marca e identidad del centro
       </h2>
       <p className="mb-3 text-[11.5px] text-muted-foreground">
-        {esSpa
-          ? "Personaliza los colores, tema visual y logos de portada y de recibos PDF de tu Spa."
-          : "Se usa en la cabecera del panel y en la portada de cada documento (récipe, informe, exámenes y reposo)."}
+        Se usa en la cabecera del panel y en la portada de cada documento (récipe, informe, exámenes y reposo).
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -71,11 +61,11 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
           <TextInput
             value={form.nombre_comercial || ""}
             onChange={set("nombre_comercial")}
-            placeholder={esSpa ? "Ej: Aluminum Spa / Centro de Estética" : "Ej: Clínica Salud Integral"}
+            placeholder="Ej: Clínica Salud Integral"
           />
         </Field>
-        <Field label={esSpa ? "Correo del Spa" : "Correo del centro"}>
-          <TextInput value={form.correo || ""} onChange={set("correo")} placeholder={esSpa ? "contacto@mispa.com" : "contacto@clinica.com"} />
+        <Field label="Correo del centro">
+          <TextInput value={form.correo || ""} onChange={set("correo")} placeholder="contacto@clinica.com" />
         </Field>
         <Field label="Texto de firma / sello" hint="Se imprime bajo la firma del especialista.">
           <TextInput value={form.firma_sello || ""} onChange={set("firma_sello")} placeholder="FIRMA Y SELLO" />
@@ -102,7 +92,7 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
           <p className="field-label mb-1.5">Tema de fondo</p>
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: "claro", nombre: esSpa ? "Blanco Puro" : "Clínico Blanco", bg: "#f8fafb" },
+              { id: "claro", nombre: "Clínico Blanco", bg: "#f8fafb" },
               { id: "menta", nombre: "Menta Suave", bg: "#eef7f4" },
               { id: "azul", nombre: "Azul Serenidad", bg: "#eff5fb" },
               { id: "marfil", nombre: "Marfil Cálido", bg: "#f9f6ef" },
@@ -149,7 +139,7 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
           </div>
         </Field>
 
-        <Field label={esSpa ? "Logo de Portada / Panel del Spa" : "Logo del centro o médico"} className="sm:col-span-2" hint="Se muestra en el menú lateral y portada del CRM.">
+        <Field label="Logo del centro o médico" className="sm:col-span-2" hint="Se muestra en el menú lateral y portada del CRM.">
           <div className="flex flex-wrap items-center gap-2">
             {form.logo_url ? (
               <img src={form.logo_url} alt="Logo portada" className="h-12 w-12 rounded-lg border border-border bg-card object-contain p-1" />
@@ -172,7 +162,7 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
           </div>
         </Field>
 
-        <Field label={esSpa ? "Logo para Recibos y Comprobantes PDF" : "Logo para Documentos / Récipes PDF"} className="sm:col-span-2" hint="Se imprime en el encabezado y marca de agua del comprobante PDF (si se deja vacío usa el de portada).">
+        <Field label="Logo para Documentos / Récipes PDF" className="sm:col-span-2" hint="Se imprime en el encabezado y marca de agua del comprobante PDF (si se deja vacío usa el de portada).">
           <div className="flex flex-wrap items-center gap-2">
             {form.logo_recibo_url ? (
               <img src={form.logo_recibo_url} alt="Logo recibo" className="h-12 w-12 rounded-lg border border-border bg-card object-contain p-1" />
@@ -195,11 +185,11 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
           </div>
         </Field>
 
-        <Field label={esSpa ? "Encabezado de recibos" : "Encabezado de documentos"} className="sm:col-span-2" hint="Línea adicional bajo el nombre (lema, horario o redes).">
+        <Field label="Encabezado de documentos" className="sm:col-span-2" hint="Línea adicional bajo el nombre (lema, horario o redes).">
           <TextInput
             value={form.encabezado_documento || ""}
             onChange={set("encabezado_documento")}
-            placeholder={esSpa ? "Estética facial, corporal, uñas y bienestar" : "Medicina general y especialidades"}
+            placeholder="Medicina general y especialidades"
           />
         </Field>
 
@@ -208,12 +198,10 @@ export default function IdentidadMarca({ form, set, setForm, esSpa = false }) {
             <input type="checkbox" checked={form.mostrar_qr !== false} onChange={toggle("mostrar_qr")} />
             Incluir código QR de verificación
           </label>
-          {!esSpa && (
-            <label className="flex items-center gap-2 text-[12px] font-medium">
-              <input type="checkbox" checked={form.mostrar_alergias !== false} onChange={toggle("mostrar_alergias")} />
-              Resaltar alergias críticas
-            </label>
-          )}
+          <label className="flex items-center gap-2 text-[12px] font-medium">
+            <input type="checkbox" checked={form.mostrar_alergias !== false} onChange={toggle("mostrar_alergias")} />
+            Resaltar alergias críticas
+          </label>
         </div>
       </div>
 

@@ -91,7 +91,7 @@ function Finanzas() {
         try {
           localStorage.setItem("saluxen_bcv_fecha", toISODate(new Date()));
           localStorage.setItem("saluxen_bcv_tasa", String(val));
-        } catch {}
+        } catch { /* noop */ }
         if (!silencioso) toast.success(`Tasa BCV actualizada: Bs ${money(val)} / USD`);
       } else if (!silencioso) {
         toast.info("No se pudo consultar BCV en línea. Puedes editar la tasa manualmente.");
@@ -116,7 +116,7 @@ function Finanzas() {
       yaHoy = localStorage.getItem("saluxen_bcv_fecha") === hoyStr;
       const guardada = localStorage.getItem("saluxen_bcv_tasa");
       if (yaHoy && guardada) setTasaDia(guardada);
-    } catch {}
+    } catch { /* noop */ }
     if (!yaHoy) sincronizarBcv(true);
   }, []);
 
@@ -203,13 +203,9 @@ function Finanzas() {
   return (
     <div>
       <PageHeader
-        eyebrow={ctx.esSpa ? "Control financiero e inventario · Spa" : "Control financiero e inventario clínico"}
-        title={ctx.esSpa ? "Caja, Pagos e Inventario" : "Ingresos, egresos e inventario"}
-        description={
-          ctx.esSpa
-            ? "Control de caja, pagos, créditos, precios editables de procedimientos e inventario de insumos."
-            : "Control de caja, costos, gastos, precios editables de tratamientos y stock de medicinas, descartables y vacunas con vencimiento."
-        }
+        eyebrow="Control financiero e inventario clínico"
+        title="Ingresos, egresos e inventario"
+        description="Control de caja, costos, gastos, precios editables de tratamientos y stock de medicinas, descartables y vacunas con vencimiento."
       >
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -262,16 +258,16 @@ function Finanzas() {
           { id: "movimientos", label: "Ingresos y egresos (USD/Bs)", icon: Wallet },
           {
             id: "inventario",
-            label: ctx.esSpa ? "Inventario e Insumos" : "Inventario, vacunas y descartables",
+            label: "Inventario, vacunas y descartables",
             icon: Package,
           },
           {
             id: "tarifario",
-            label: ctx.esSpa ? "Precios de procedimientos Spa" : "Precios y tratamientos editables",
+            label: "Precios y tratamientos editables",
             icon: Tag,
           },
           { id: "paquetes", label: "Paquetes, Membresías y Gift Cards", icon: Wallet },
-          ...(!ctx.esSpa ? [{ id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck }] : []),
+          { id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck },
         ].filter((t) => !limitado || t.id === "movimientos").map((t) => (
           <button
             key={t.id}
@@ -409,10 +405,10 @@ function Finanzas() {
         </>
       )}
 
-      {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} esSpa={ctx.esSpa} />}
-      {tab === "tarifario" && <TarifarioTab esSpa={ctx.esSpa} esNutricion={ctx.esNutricion} />}
+      {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} />}
+      {tab === "tarifario" && <TarifarioTab esNutricion={ctx.esNutricion} />}
       {tab === "paquetes" && <PaquetesMembresiasTab tasaDia={Number(tasaDia) || 52} />}
-      {!ctx.esSpa && tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
+      {tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
 
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}
       {detalle && <DetalleMovimiento movimiento={detalle} open={!!detalle} onClose={() => setDetalle(null)} />}

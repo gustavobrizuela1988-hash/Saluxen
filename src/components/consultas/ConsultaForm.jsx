@@ -19,8 +19,6 @@ import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/F
 import { calcIMC, edadDetalle, nextCode, parseCampos, toISODate } from "@/lib/clinica";
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
-import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
-import SpaSesionForm from "@/components/consultas/SpaSesionForm";
 import { puedeEmitirOrdenes, puedePrescribir } from "@/lib/modulos";
 
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
@@ -123,13 +121,6 @@ function desdeConsulta(c, plantilla) {
 }
 
 export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
-  const { user } = useAuth();
-  const { centro, cargando } = useCentroActivo();
-  const ctx = obtenerContextoPanel({ user, centro });
-  if (cargando) return <div className="h-40 animate-pulse rounded-2xl bg-secondary/60" />;
-  if (ctx.esSpa) {
-    return <SpaSesionForm consultaId={consultaId} pacienteId={pacienteId} />;
-  }
   return <ConsultaClinicaForm consultaId={consultaId} pacienteId={pacienteId} />;
 }
 

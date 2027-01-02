@@ -1,16 +1,12 @@
 import { porCentro } from "@/lib/areas";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Clock, LogIn, LogOut, Pencil, Plus, Sparkles, Stethoscope } from "lucide-react";
+import { Clock, LogIn, LogOut, Pencil, Plus, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { invalidarCatalogo } from "@/lib/catalogo";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { EQUIPO_SPA_DEMO } from "@/lib/especialidades";
-import { resumenHorarios } from "@/lib/horarios";
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
-import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import PageHeader from "@/components/PageHeader";
 import MedicoForm from "@/components/medicos/MedicoForm";
 import { Button } from "@/components/forms/FormField";
@@ -19,9 +15,8 @@ import { money, toISODate } from "@/lib/clinica";
 export const Route = createFileRoute("/_authed/medicos")({ component: Medicos });
 
 function Medicos() {
-  const { user } = useAuth();
+  useAuth();
   const { centro } = useCentroActivo();
-  const ctx = obtenerContextoPanel({ user, centro });
   const [medicos, setMedicos] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
   const [sesiones, setSesiones] = useState([]);
@@ -90,41 +85,12 @@ function Medicos() {
     0
   );
 
-  const cargarEquipoDemo = async () => {
-    const existentes = new Set(medicos.map((p) => (p.nombre_completo || "").trim().toLowerCase()));
-    const faltantes = EQUIPO_SPA_DEMO.filter(
-      (d) => !existentes.has((d.nombre_completo || "").trim().toLowerCase())
-    );
-    if (faltantes.length === 0) {
-      toast.info("El equipo demo ya está cargado.");
-      return;
-    }
-    await Promise.all(
-      faltantes.map(async (d) =>
-        base44.entities.Medico.create(
-          await conCentro({
-            ...d,
-            horario: resumenHorarios(d.horarios_atencion),
-            activo: true,
-          })
-        )
-      )
-    );
-    invalidarCatalogo();
-    toast.success(`Se agregaron ${faltantes.length} especialistas al equipo.`);
-    cargar();
-  };
-
   return (
     <div>
       <PageHeader
-        eyebrow={ctx.esSpa ? "Control de personal y productividad · Spa" : "Staff y sedes"}
-        title={ctx.esSpa ? "Personal y Terapeutas" : "Médicos"}
-        description={
-          ctx.esSpa
-            ? "Control de llegada/salida, áreas capacitadas y procedimientos realizados por día, semana o mes."
-            : "Especialidades, colegiatura MPPS, sede, horario y tarifa de cada profesional."
-        }
+        eyebrow="Staff y sedes"
+        title="Médicos"
+        description="Especialidades, colegiatura MPPS, sede, horario y tarifa de cada profesional."
       >
         <div className="flex rounded-lg border border-border bg-card p-0.5 text-[11.5px]">
           {[
@@ -142,13 +108,8 @@ function Medicos() {
             </button>
           ))}
         </div>
-        {ctx.esSpa && (
-          <Button type="button" variant="outline" onClick={cargarEquipoDemo}>
-            <Sparkles className="h-3.5 w-3.5" /> Cargar equipo demo
-          </Button>
-        )}
         <Button onClick={() => { setEditar(null); setFormOpen(true); }}>
-          <Plus className="h-3.5 w-3.5" /> {ctx.esSpa ? "Agregar especialista / terapeuta" : "Nuevo médico"}
+          <Plus className="h-3.5 w-3.5" /> Nuevo médico
         </Button>
       </PageHeader>
 
@@ -170,9 +131,7 @@ function Medicos() {
       {medicos.length === 0 ? (
         <div className="surface flex flex-col items-center gap-2 px-4 py-14 text-center">
           <Stethoscope className="h-7 w-7 text-muted-foreground/50" />
-          <p className="text-[13px] font-medium">
-            {ctx.esSpa ? "Sin especialistas o terapeutas registrados" : "Sin médicos registrados"}
-          </p>
+          <p className="text-[13px] font-medium">Sin médicos registrados</p>
           <Button variant="outline" onClick={() => setFormOpen(true)}>Registrar el primero</Button>
         </div>
       ) : (
@@ -201,38 +160,13 @@ function Medicos() {
             });
             const asist = asistencias.find((a) => a.medico_id === m.id);
 
-            const cargarEquipoDemo = async () => {
-    const existentes = new Set(medicos.map((p) => (p.nombre_completo || "").trim().toLowerCase()));
-    const faltantes = EQUIPO_SPA_DEMO.filter(
-      (d) => !existentes.has((d.nombre_completo || "").trim().toLowerCase())
-    );
-    if (faltantes.length === 0) {
-      toast.info("El equipo demo ya está cargado.");
-      return;
-    }
-    await Promise.all(
-      faltantes.map(async (d) =>
-        base44.entities.Medico.create(
-          await conCentro({
-            ...d,
-            horario: resumenHorarios(d.horarios_atencion),
-            activo: true,
-          })
-        )
-      )
-    );
-    invalidarCatalogo();
-    toast.success(`Se agregaron ${faltantes.length} especialistas al equipo.`);
-    cargar();
-  };
-
-  return (
+            return (
               <div key={m.id} className="surface p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-semibold">{m.nombre_completo}</p>
                     <p className="text-[11.5px] text-muted-foreground">
-                      {m.especialidad_principal || (ctx.esSpa ? "Especialista Spa" : "General")}
+                      {m.especialidad_principal || "General"}
                     </p>
                   </div>
                   <button

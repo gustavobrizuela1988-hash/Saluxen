@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { base44 } from "@/api/base44Client";
-import useCentroActivo from "@/hooks/useCentroActivo";
-import { esCentroSpa } from "@/lib/areas";
 import { catalogo } from "@/lib/catalogo";
-import { conCentro, filtroCentro } from "@/lib/centroActual";
+import { conCentro } from "@/lib/centroActual";
 import { money, toISODate } from "@/lib/clinica";
 
 const CATEGORIAS = {
@@ -36,43 +34,13 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
-  const { centro } = useCentroActivo();
-  const spa = esCentroSpa(centro);
-  const [sesiones, setSesiones] = useState([]);
-  const [idSesion, setIdSesion] = useState("");
-  useEffect(() => {
-    if (!spa) return;
-    setCategoria("Procedimiento");
-    (async () => {
-      const r = await base44.entities.Consulta.filter(await filtroCentro(), { sort: "-fecha_consulta", limit: 300 });
-      setSesiones(r?.items || []);
-    })().catch(() => setError("No se pudieron cargar los procedimientos."));
-  }, [spa]);
-  const opciones = sesiones
-    .filter((s) => s.paciente_nombre === paciente)
-    .flatMap((s) => (s.procedimientos_lista?.length
-      ? s.procedimientos_lista
-      : [{ nombre: s.procedimiento_realizado, precio: s.precio_procedimiento }]
-    ).map((p, i) => ({ ...p, clave: `${s.id}-${i}`, sesion: s })))
-    .filter((o) => o.nombre);
-  const elegirProcedimiento = (clave) => {
-    setIdSesion(clave);
-    const o = opciones.find((x) => x.clave === clave);
-    if (!o) return;
-    setConcepto(`${o.nombre} · ${paciente}`);
-    setMedicoNombre(o.sesion.medico_nombre || "");
-    setCantidad("1");
-    setPrecioUnitario(String(o.precio || ""));
-    setMonto(String(o.precio || ""));
-  };
-
   useEffect(() => {
     catalogo.medicos().then(setMedicos).catch(() => {});
   }, []);
 
   const cambiarTipo = (nuevo) => {
     setTipo(nuevo);
-    setCategoria(spa ? (nuevo === "Ingreso" ? "Procedimiento" : "Insumos") : CATEGORIAS[nuevo][0]);
+    setCategoria(CATEGORIAS[nuevo][0]);
   };
 
   const recalcular = (nuevaCant, nuevoPrecio) => {
@@ -92,24 +60,15 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
     }
     const montoUsd = moneda === "Bs" ? Number((bruto / tasa).toFixed(2)) : bruto;
     const montoBs = moneda === "Bs" ? bruto : Number((bruto * tasa).toFixed(2));
-    const sesion = spa && tipo === "Ingreso" ? opciones.find((o) => o.clave === idSesion)?.sesion : null;
-    if (sesion) {
-      const ya = await base44.entities.Movimiento.filter({ ...(await filtroCentro()), referencia: sesion.id_consulta }, { limit: 1 });
-      if (ya?.items?.length) {
-        setError("Esta sesión ya tiene un cobro. Usa su selector de estado en Caja para abonar o pagar.");
-        return;
-      }
-    }
     setGuardando(true);
     setError("");
     try {
       await base44.entities.Movimiento.create(
         await conCentro({
           fecha,
-          referencia: sesion?.id_consulta || "",
           tipo,
           categoria,
-          area: spa ? "Spa" : area,
+          area,
           concepto: concepto.trim() || `${categoria} · ${area}`,
           moneda,
           tasa_cambio: tasa,
@@ -157,27 +116,11 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
           </Field>
           <Field label="Categoría">
             <Select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-              {(spa ? (tipo === "Ingreso" ? ["Procedimiento", "Paquete", "Productos", "Otros"] : ["Insumos", "Productos", "Nómina / Honorarios", "Alquiler", "Servicios", "Equipos", "Otros"]) : CATEGORIAS[tipo]).map((c) => (
+              {CATEGORIAS[tipo].map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </Select>
           </Field>
-          {spa ? (tipo === "Ingreso" && (
-            <>
-              <Field label="Cliente">
-                <Select value={paciente} onChange={(e) => { setPaciente(e.target.value); setIdSesion(""); }}>
-                  <option value="">Elegir cliente</option>
-                  {[...new Set(sesiones.map((x) => x.paciente_nombre))].map((n) => <option key={n}>{n}</option>)}
-                </Select>
-              </Field>
-              <Field label="Procedimiento del cliente">
-                <Select value={idSesion} onChange={(e) => elegirProcedimiento(e.target.value)}>
-                  <option value="">Elegir procedimiento</option>
-                  {opciones.map((o) => <option key={o.clave} value={o.clave}>{o.sesion.id_consulta} · {o.nombre} · ${o.precio || 0}</option>)}
-                </Select>
-              </Field>
-            </>
-          )) : (
           <Field label="Área / Especialidad">
             <Select value={area} onChange={(e) => setArea(e.target.value)}>
               {AREAS.map((a) => (
@@ -185,7 +128,6 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
               ))}
             </Select>
           </Field>
-          )}
           <Field label="Fecha">
             <TextInput type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </Field>
@@ -258,18 +200,18 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
               ))}
             </Select>
           </Field>
-          <Field label={tipo === "Ingreso" ? (spa ? "Cliente" : "Paciente (opcional)") : "Proveedor / Lote (opcional)"}>
-            <TextInput value={paciente} onChange={(e) => setPaciente(e.target.value)} placeholder={tipo === "Ingreso" ? (spa ? "Nombre del cliente" : "Nombre del paciente") : "Droguería / Proveedor"} />
+          <Field label={tipo === "Ingreso" ? "Paciente (opcional)" : "Proveedor / Lote (opcional)"}>
+            <TextInput value={paciente} onChange={(e) => setPaciente(e.target.value)} placeholder={tipo === "Ingreso" ? "Nombre del paciente" : "Droguería / Proveedor"} />
           </Field>
           {tipo === "Ingreso" && (
             <>
-              <Field label={spa ? "Especialista" : "Médico (para comisión)"}>
+              <Field label="Médico (para comisión)">
                 <Select value={medicoNombre} onChange={(e) => setMedicoNombre(e.target.value)}>
                   <option value="">Sin asignar</option>
                   {medicos.map((m) => <option key={m.id} value={m.nombre_completo}>{m.nombre_completo}</option>)}
                 </Select>
               </Field>
-              <Field label={spa ? "% Comisión" : "% Comisión médica"}>
+              <Field label="% Comisión médica">
                 <TextInput type="number" min="0" max="100" value={comisionPct} onChange={(e) => setComisionPct(e.target.value)} />
               </Field>
             </>

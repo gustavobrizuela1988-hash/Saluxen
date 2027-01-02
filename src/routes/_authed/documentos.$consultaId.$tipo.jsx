@@ -1,4 +1,3 @@
-import { esAreaSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
@@ -44,15 +43,14 @@ function Documento() {
   if (!consulta) return <div className="h-96 animate-pulse rounded-2xl bg-secondary/60" />;
 
   const conCampos = { ...consulta, __campos: camposEspecialidad(consulta) };
-  const esSpa = esAreaSpa(consulta.especialidad);
 
   return (
     <div>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">{esSpa ? "Comprobante de Spa" : "Emisión documental"}</p>
+          <p className="eyebrow">Emisión documental</p>
           <h1 className="text-[18px] font-semibold">
-            {esSpa ? "Comprobante / Recibo de Sesión" : DOC_TIPOS[tipo]?.label || "Documento"}
+            {DOC_TIPOS[tipo]?.label || "Documento"}
           </h1>
           <p className="text-[12px] text-muted-foreground">
             {consulta.id_consulta} · {consulta.paciente_nombre} · tamaño carta

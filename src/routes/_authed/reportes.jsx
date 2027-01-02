@@ -1,4 +1,3 @@
-import { esCentroSpa } from "@/lib/areas";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -247,40 +246,6 @@ function Reportes() {
         </div>
       </section>
 
-      {esCentroSpa(centro) && (
-      <section className="surface mt-4 p-4">
-        <h2 className="mb-3 text-[13.5px] font-semibold">Indicadores de Cabina, Circuitos y Margen Real</h2>
-        <div className="grid gap-3 sm:grid-cols-4">
-          {[
-            {
-              label: "Sesiones en cabina / spa",
-              valor: citas.filter((c) => c.cabina_id || /cabina|spa|circuito/i.test(c.tipo_atencion || "")).length,
-            },
-            {
-              label: "Ticket promedio",
-              valor: `$${money(
-                citas.length
-                  ? citas.reduce((s, c) => s + Number(c.total_cobro || c.servicio_precio || 0), 0) / citas.length
-                  : 0
-              )}`,
-            },
-            {
-              label: "Margen real estimado (70%)",
-              valor: `$${money(totales.ingresos * 0.7)}`,
-            },
-            {
-              label: "Citas con paquete",
-              valor: citas.filter((c) => Boolean(c.paquete_cliente_id)).length,
-            },
-          ].map((k) => (
-            <div key={k.label} className="rounded-xl border border-border px-3 py-2.5">
-              <p className="field-label">{k.label}</p>
-              <p className="mt-0.5 font-heading text-[16px] font-semibold text-primary">{k.valor}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-      )}
     </div>
   );
 }

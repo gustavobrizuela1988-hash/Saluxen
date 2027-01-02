@@ -54,8 +54,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const cambiarCargoForm = (nuevoCargo) => {
     setCargo(nuevoCargo);
     setPermisos(permisosPorCargo(nuevoCargo, centro?.modulo));
-    if (/cosmiat|masoterap|estetic/i.test(nuevoCargo)) setEspecialidad("Spa / Centro de Estética");
-    else if (/nutrici/i.test(nuevoCargo)) setEspecialidad("Nutrición");
+    if (/nutrici/i.test(nuevoCargo)) setEspecialidad("Nutrición");
   };
   const togglePermiso = (feat) => {
     setPermisos((prev) => (prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]));

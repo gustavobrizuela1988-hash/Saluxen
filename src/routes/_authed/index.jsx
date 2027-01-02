@@ -132,21 +132,17 @@ function PanelEjecutivo() {
     <div>
       <PageHeader
         eyebrow={
-          ctx.esSpa
-            ? `Panel Spa & Estética · ${centro?.nombre || ""}`
-            : ctx.esNutricion
-              ? `Panel Nutrición · ${centro?.nombre || ""}`
-              : ctx.especialidadActiva
-                ? `Panel ${ctx.especialidadActiva}`
-                : "Panel ejecutivo clínico"
+          ctx.esNutricion
+            ? `Panel Nutrición · ${centro?.nombre || ""}`
+            : ctx.especialidadActiva
+              ? `Panel ${ctx.especialidadActiva}`
+              : "Panel ejecutivo clínico"
         }
         title={centro?.nombre || "Saluxen"}
         description={
-          ctx.esSpa
-            ? "KPIs en tiempo real de clientes, sesiones en cabina, agenda y paquetes."
-            : ctx.esNutricion
-              ? "KPIs en tiempo real de pacientes, evaluaciones, agenda y planes nutricionales."
-              : "KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
+          ctx.esNutricion
+            ? "KPIs en tiempo real de pacientes, evaluaciones, agenda y planes nutricionales."
+            : "KPIs en tiempo real de pacientes, consultas, agenda y pipeline de presupuestos."
         }
       />
 

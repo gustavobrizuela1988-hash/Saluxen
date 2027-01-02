@@ -1,10 +1,8 @@
-import { esAreaSpa, esCentroSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Clock, Pencil, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Clock, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { centroIdActual, conCentro, filtroCentro } from "@/lib/centroActual";
-import { sembrarCatalogoInicialCentro } from "@/lib/especialidades";
+import { conCentro, filtroCentro } from "@/lib/centroActual";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money } from "@/lib/clinica";
@@ -17,32 +15,26 @@ const VACIO = {
   duracion_min: "45",
   limpieza_min: "10",
   precio: "40",
-  recurso_tipo: "Cabina",
+  recurso_tipo: "Consultorio",
   insumos: "",
   requiere_medico: false,
   activo: true,
 };
 
-export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }) {
+export default function CatalogoServiciosPanel({ especialidades = [] }) {
   const [servicios, setServicios] = useState([]);
   const [filtroEsp, setFiltroEsp] = useState("");
   const [cargando, setCargando] = useState(true);
   const [open, setOpen] = useState(false);
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(VACIO);
-  const [sembrando, setSembrando] = useState(false);
-  const [esSpa, setEsSpa] = useState(false);
 
   const cargar = async () => {
     setCargando(true);
     try {
       const f = await filtroCentro();
       const page = await base44.entities.ServicioClinico.filter(f, { sort: "orden", limit: 300 });
-      const id = await centroIdActual();
-      const c = id ? await base44.entities.Centro.get(id).catch(() => null) : null;
-      setEsSpa(esCentroSpa(c));
-      // En clínica no se muestran servicios de spa.
-      setServicios((page?.items || []).filter((x) => esCentroSpa(c) || !esAreaSpa(x.especialidad || x.area || x.nombre)));
+      setServicios(page?.items || []);
     } finally {
       setCargando(false);
     }
@@ -56,7 +48,7 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
 
   const abrirNuevo = () => {
     setEditando(null);
-    setForm({ ...VACIO, especialidad: filtroEsp || especialidades[0]?.nombre || "Spa / Centro de Estética" });
+    setForm({ ...VACIO, especialidad: filtroEsp || especialidades[0]?.nombre || "Medicina General" });
     setOpen(true);
   };
 
@@ -70,7 +62,7 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
       duracion_min: String(s.duracion_min ?? 45),
       limpieza_min: String(s.limpieza_min ?? 10),
       precio: String(s.precio ?? 0),
-      recurso_tipo: s.recurso_tipo || "Cabina",
+      recurso_tipo: s.recurso_tipo || "Consultorio",
       insumos: s.insumos || "",
       requiere_medico: Boolean(s.requiere_medico),
       activo: s.activo !== false,
@@ -125,19 +117,6 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
     toast.success("Servicio eliminado.");
   };
 
-  const cargarIniciales = async () => {
-    setSembrando(true);
-    try {
-      const cId = await centroIdActual();
-      const creados = await sembrarCatalogoInicialCentro(cId);
-      toast.success(`Plantillas de Spa / Estética y Nutrición cargadas (${creados} servicios agregados).`);
-      onSeeded?.();
-      cargar();
-    } finally {
-      setSembrando(false);
-    }
-  };
-
   const visibles = servicios.filter((s) => !filtroEsp || s.especialidad === filtroEsp);
 
   return (
@@ -152,12 +131,6 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {esSpa && (
-          <Button type="button" variant="outline" onClick={cargarIniciales} disabled={sembrando}>
-            <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-            {sembrando ? "Cargando…" : "Cargar catálogo inicial Spa"}
-          </Button>
-          )}
           <Button type="button" onClick={abrirNuevo}>
             <Plus className="h-3.5 w-3.5" /> Nuevo servicio
           </Button>
@@ -271,13 +244,12 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
               <Field label="Recurso requerido">
                 <Select value={form.recurso_tipo} onChange={set("recurso_tipo")}>
                   <option>Consultorio</option>
-                  <option>Cabina</option>
-                  <option>Cabina + Equipo</option>
-                  <option>Zona húmeda</option>
+                  <option>Sala de procedimientos</option>
+                  <option>Equipo médico</option>
                 </Select>
               </Field>
               <Field label="Insumos asociados">
-                <TextInput value={form.insumos} onChange={set("insumos")} placeholder="Aceite, gasas, gel…" />
+                <TextInput value={form.insumos} onChange={set("insumos")} placeholder="Guantes, gasas, gel…" />
               </Field>
             </div>
             <label className="flex items-center gap-2 text-[12px]">
@@ -286,7 +258,7 @@ export default function CatalogoServiciosPanel({ especialidades = [], onSeeded }
                 checked={form.requiere_medico}
                 onChange={(e) => setForm((f) => ({ ...f, requiere_medico: e.target.checked }))}
               />
-              Requiere personal médico autorizado (ej. inyectables MedSpa)
+              Requiere personal médico autorizado
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

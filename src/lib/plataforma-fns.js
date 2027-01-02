@@ -11,7 +11,7 @@ export async function asignarCentroAUsuario({ data }) {
 }
 
 async function crearFichaMedico({ centroId, nombre, mpps, cargo, especialidad }) {
-  const esEspecialista = ["Médico", "Cosmiatra", "Masoterapeuta", "Esteticista", "Nutricionista"].includes(cargo);
+  const esEspecialista = ["Médico", "Nutricionista"].includes(cargo);
   if (!esEspecialista || !nombre) return;
   if (especialidad) await asegurarEspecialidadCentro(centroId, especialidad);
   const existentes = await base44.entities.Medico.filter(

@@ -113,16 +113,7 @@ export default function Sidebar({ onNavigate }) {
   const ctx = obtenerContextoPanel({ user, centro });
 
   const adaptarLabel = (item) => {
-    if (ctx.esSpa) {
-      if (item.to === "/") return "Panel del Spa";
-      if (item.to === "/pacientes") return "Clientes / Fichas 360°";
-      if (item.to === "/consultas") return "Sesiones y Evolución";
-      if (item.to === "/agenda") return "Agenda & Cabinas";
-      if (item.to === "/tratamientos") return "Tratamientos / Circuitos";
-      if (item.to === "/finanzas") return "Caja, Paquetes e Insumos";
-      if (item.to === "/medicos") return "Terapeutas y Especialistas";
-      if (item.to === "/whatsapp") return "Recordatorios WhatsApp";
-    } else if (ctx.esNutricion) {
+    if (ctx.esNutricion) {
       if (item.to === "/") return "Panel Nutrición";
       if (item.to === "/consultas") return "Evaluación & Planes";
       if (item.to === "/finanzas") return "Caja y Paquetes";
@@ -135,11 +126,9 @@ export default function Sidebar({ onNavigate }) {
     .map((g) => ({
       ...g,
       label: !esConsolaSaas && g.label === "Clínica"
-        ? ctx.esSpa
-          ? "Spa & Estética"
-          : ctx.esNutricion
-            ? "Nutrición"
-            : ctx.especialidadActiva || "Clínica"
+        ? ctx.esNutricion
+          ? "Nutrición"
+          : ctx.especialidadActiva || "Clínica"
         : g.label,
       items: g.items
         .map((i) => (esConsolaSaas ? i : { ...i, label: adaptarLabel(i) }))

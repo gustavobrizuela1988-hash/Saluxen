@@ -7,8 +7,44 @@ const isBrowser = typeof window !== "undefined" && typeof window.localStorage !=
 const memoryStore = new Map();
 
 const MIGRATED_KEY = "medicapp_cloud_migrated_v1";
+const SPA_PURGED_KEY = "saluxen_spa_purged_v1";
 let cloudProbePromise = null;
 let migrationPromise = null;
+
+function purgeSpaLocalStorageOnce() {
+  if (!isBrowser) return;
+  try {
+    if (window.localStorage.getItem(SPA_PURGED_KEY)) return;
+    const spaRe = /\b(spa|est[eé]tica|cosmiat|masoterap|esteticista|medspa|aluminum\s*spa)\b/i;
+    const exactSpaEntities = ["AnamnesisEstetica", "MapaCorporal", "GaleriaEstetica", "Cabina", "ZonaHumeda"];
+    for (const ent of exactSpaEntities) {
+      window.localStorage.removeItem(STORAGE_PREFIX + ent);
+    }
+    const keys = Object.keys(window.localStorage).filter((k) => k.startsWith(STORAGE_PREFIX));
+    for (const key of keys) {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const rows = JSON.parse(raw);
+      if (!Array.isArray(rows)) continue;
+      const filtered = rows.filter((r) => {
+        if (!r || typeof r !== "object") return true;
+        if (r.tipo_centro === "spa") return false;
+        const txt = [r.nombre, r.especialidad, r.especialidad_principal, r.cargo, r.area, r.titulo, r.categoria]
+          .filter(Boolean)
+          .join(" ");
+        return !spaRe.test(txt);
+      });
+      if (filtered.length !== rows.length) {
+        window.localStorage.setItem(key, JSON.stringify(filtered));
+      }
+    }
+    window.localStorage.setItem(SPA_PURGED_KEY, "1");
+  } catch {
+    // Ignore local purge errors
+  }
+}
+
+purgeSpaLocalStorageOnce();
 
 async function migrateLocalToCloudOnce() {
   if (!isBrowser) return;

@@ -6,7 +6,6 @@ export const TIPOS_CENTRO = [
   "Consultorio",
   "Clínica",
   "Hospital",
-  "Spa / Centro de Estética",
   "Centro de Nutrición",
   "Doctor independiente",
   "Laboratorio",
@@ -19,9 +18,6 @@ export const ESTADOS_CENTRO = ["Prueba", "Activo", "Suspendido"];
 export const CARGOS = [
   "Administrador",
   "Médico",
-  "Cosmiatra",
-  "Masoterapeuta",
-  "Esteticista",
   "Nutricionista",
   "Recepción",
   "Enfermería",
@@ -34,7 +30,6 @@ export const CARGOS = [
 export const PERMISOS_CLINICOS = {
   prescribir_medica: "Prescribir récipe médico",
   emitir_ordenes: "Emitir órdenes médicas/paraclínicos",
-  inyectables_medspa: "Aplicar inyectables MedSpa (toxina, rellenos, PRP)",
   validar_banderas_rojas: "Validar banderas rojas y contraindicaciones",
 };
 
@@ -103,9 +98,6 @@ export const TODAS_LAS_FEATURES = Array.from(
 export const PERMISOS_POR_CARGO = {
   Administrador: TODAS_LAS_FEATURES,
   Médico: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "ordenes", "tratamientos", "materiales"],
-  Cosmiatra: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
-  Masoterapeuta: ["panel", "pacientes", "consultas", "agenda"],
-  Esteticista: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
   Nutricionista: ["panel", "pacientes", "consultas", "agenda", "tratamientos"],
   Recepción: ["panel", "pacientes", "agenda", "recordatorios"],
   Enfermería: ["panel", "pacientes", "consultas", "agenda", "recordatorios"],
@@ -116,7 +108,7 @@ export const PERMISOS_POR_CARGO = {
 };
 
 const CARGOS_PRESCRIBEN = new Set(["Médico", "Administrador"]);
-const CARGOS_SIN_ORDEN_MEDICA = new Set(["Cosmiatra", "Masoterapeuta", "Esteticista", "Nutricionista", "Recepción", "Facturación"]);
+const CARGOS_SIN_ORDEN_MEDICA = new Set(["Nutricionista", "Recepción", "Facturación"]);
 
 export function puedePrescribir(user) {
   if (!user) return false;
@@ -132,12 +124,6 @@ export function puedeEmitirOrdenes(user) {
   if (user.role === "admin") return true;
   if (CARGOS_SIN_ORDEN_MEDICA.has(user.cargo)) return false;
   return user.cargo === "Médico" || user.cargo === "Administrador";
-}
-
-export function puedeInyectables(user) {
-  if (!user) return false;
-  if (user.role === "admin") return true;
-  return user.cargo === "Médico";
 }
 
 export function puedeValidarBanderasRojas(user) {

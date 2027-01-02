@@ -1,17 +1,13 @@
 import { porCentro } from "@/lib/areas";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, CheckCircle2, Clock, LogIn, LogOut, Pencil, Plus, Sparkles, Users } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock, LogIn, LogOut, Pencil, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { invalidarCatalogo } from "@/lib/catalogo";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { EQUIPO_SPA_DEMO } from "@/lib/especialidades";
-import { DIAS_ORDEN, resumenHorarios } from "@/lib/horarios";
+import { DIAS_ORDEN } from "@/lib/horarios";
 import { toISODate } from "@/lib/clinica";
-import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
-import { obtenerContextoPanel } from "@/lib/contextoEspecialidad";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
 import MedicoForm from "@/components/medicos/MedicoForm";
@@ -30,9 +26,7 @@ const horaActual = () => {
 };
 
 function ControlEquipo() {
-  const { user } = useAuth();
   const { centro } = useCentroActivo();
-  const ctx = obtenerContextoPanel({ user, centro });
 
   const [personal, setPersonal] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
@@ -63,31 +57,6 @@ function ControlEquipo() {
   useEffect(() => {
     cargar();
   }, [centro?.id]);
-
-  const cargarEquipoDemo = async () => {
-    const existentes = new Set(personal.map((p) => (p.nombre_completo || "").trim().toLowerCase()));
-    const faltantes = EQUIPO_SPA_DEMO.filter(
-      (d) => !existentes.has((d.nombre_completo || "").trim().toLowerCase())
-    );
-    if (faltantes.length === 0) {
-      toast.info("El equipo demo ya está cargado.");
-      return;
-    }
-    await Promise.all(
-      faltantes.map(async (d) =>
-        base44.entities.Medico.create(
-          await conCentro({
-            ...d,
-            horario: resumenHorarios(d.horarios_atencion),
-            activo: true,
-          })
-        )
-      )
-    );
-    invalidarCatalogo();
-    toast.success(`Se agregaron ${faltantes.length} especialistas al equipo.`);
-    cargar();
-  };
 
   const marcarLlegada = async (m) => {
     const reg = asistencia.find((a) => a.medico_id === m.id);
@@ -155,11 +124,6 @@ function ControlEquipo() {
         title="Control de Equipo"
         description="Visualiza cuánto personal tienes activo, sus horarios por día, áreas asignadas y registro de llegada y salida."
       >
-        {ctx.esSpa && (
-          <Button type="button" variant="outline" onClick={cargarEquipoDemo}>
-            <Sparkles className="h-3.5 w-3.5" /> Cargar equipo demo de Spa
-          </Button>
-        )}
         <Button onClick={() => setNuevo(true)}>
           <Plus className="h-3.5 w-3.5" /> Agregar especialista
         </Button>
@@ -196,7 +160,7 @@ function ControlEquipo() {
             <Clock className="h-4 w-4 text-primary" />
           </div>
           <p className="mt-1 font-heading text-2xl font-semibold">{capacidadTotal}</p>
-          <p className="text-[11px] text-muted-foreground">Clientes máximos/día</p>
+          <p className="text-[11px] text-muted-foreground">Pacientes máximos/día</p>
         </div>
       </div>
 
@@ -236,15 +200,10 @@ function ControlEquipo() {
           </p>
           <p className="max-w-md text-[12.5px] text-muted-foreground">
             {personal.length === 0
-              ? "Agrega especialistas manualmente o carga el equipo demo de Spa para ver sus horarios y áreas."
+              ? "Agrega especialistas para ver sus horarios, áreas y registro de asistencia."
               : "Cambia el día seleccionado o edita los horarios de tu equipo."}
           </p>
           <div className="flex flex-wrap gap-2">
-            {ctx.esSpa && personal.length === 0 && (
-              <Button type="button" variant="outline" onClick={cargarEquipoDemo}>
-                <Sparkles className="h-3.5 w-3.5" /> Cargar equipo demo de Spa
-              </Button>
-            )}
             <Button onClick={() => setNuevo(true)}>
               <Plus className="h-3.5 w-3.5" /> Agregar especialista
             </Button>

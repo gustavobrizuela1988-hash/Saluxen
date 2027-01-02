@@ -1,6 +1,6 @@
 // Única fuente de verdad: qué muestra la consulta según la especialidad.
 // Aplica a todo centro y usuario, nuevo o existente. Una especialidad desconocida usa BASE.
-const BASE = { documentos: ["recipe", "informe", "laboratorio", "reposo"], documentos: ["recipe", "informe", "laboratorio", "reposo"], signos: true, cie10: true, examen: true, examenes: "todo", procedimientos: ["Consulta / evaluación", "Control", "Procedimiento menor"] };
+const BASE = { documentos: ["recipe", "informe", "laboratorio", "reposo"], signos: true, cie10: true, examen: true, examenes: "todo", procedimientos: ["Consulta / evaluación", "Control", "Procedimiento menor"] };
 const p = (patron, cambios) => [patron, { ...BASE, ...cambios }];
 const lista = (...x) => ["Consulta / evaluación", "Control", ...x];
 

@@ -116,9 +116,8 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
     [paciente, reglas, banderasMarcadas]
   );
 
-  const cabinas = recursos.filter((r) => r.tipo === "Cabina" || r.tipo === "Consultorio");
+  const consultorios = recursos.filter((r) => r.tipo === "Consultorio" || r.tipo === "Sala");
   const equipos = recursos.filter((r) => r.tipo === "Equipo");
-  const zonasHumedas = recursos.filter((r) => r.tipo === "Zona húmeda");
   const srvSel = servicios.find((s) => s.id === form.servicio_id);
   const medicosCapacitados = useMemo(() => {
     if (!srvSel?.categoria) return medicos;
@@ -150,25 +149,12 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
       return;
     }
 
-    if (form.zona_humeda_id) {
-      const zh = zonasHumedas.find((z) => z.id === form.zona_humeda_id);
-      const aforoMax = Number(zh?.aforo || 1);
-      const ocupadosZh = citasDia.filter(
-        (c) => c.zona_humeda_id === form.zona_humeda_id && c.hora_cita === form.hora_cita && c.estado_cita !== "Cancelada"
-      ).length;
-      if (ocupadosZh >= aforoMax) {
-        setError(`La zona húmeda "${zh?.nombre}" alcanzó su aforo máximo (${aforoMax}) en ese horario.`);
-        return;
-      }
-    }
-
     const paq = paquetesPac.find((x) => x.id === form.paquete_cliente_id);
 
     setSaving(true);
     try {
-      const cab = cabinas.find((x) => x.id === form.cabina_id);
+      const cab = consultorios.find((x) => x.id === form.cabina_id);
       const eq = equipos.find((x) => x.id === form.equipo_id);
-      const zh = zonasHumedas.find((x) => x.id === form.zona_humeda_id);
       const creada = await base44.entities.Cita.create(
         await conCentro({
           paciente_id: paciente.id,
@@ -187,8 +173,6 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
           cabina_nombre: cab?.nombre || "",
           equipo_id: form.equipo_id,
           equipo_nombre: eq?.nombre || "",
-          zona_humeda_id: form.zona_humeda_id,
-          zona_humeda_nombre: zh?.nombre || "",
           paquete_cliente_id: form.paquete_cliente_id || "",
           paquete_sesion_texto: paq ? `Sesión ${(Number(paq.sesiones_consumidas || 0) + 1)} de ${paq.sesiones_totales}` : "",
           fecha_cita: form.fecha_cita,
@@ -243,7 +227,7 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
                 {especialidades.filter((e) => e.activa !== false).map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
               </Select>
             </Field>
-            <Field label="Profesional / Terapeuta / Médico">
+            <Field label="Profesional / Médico">
               <Select value={form.medico_id} onChange={set("medico_id")}>
                 <option value="">Seleccione…</option>
                 {medicosCapacitados.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
@@ -265,25 +249,19 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
               </Field>
             )}
 
-            <Field label="Cabina / Consultorio">
+            <Field label="Consultorio / Sala">
               <Select value={form.cabina_id} onChange={set("cabina_id")}>
                 <option value="">Sin asignar</option>
-                {cabinas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                {consultorios.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
               </Select>
             </Field>
-            <Field label="Equipo / Aparatología (opcional)">
+            <Field label="Equipo médico (opcional)">
               <Select value={form.equipo_id} onChange={set("equipo_id")}>
                 <option value="">Ninguno</option>
                 {equipos.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
               </Select>
             </Field>
-            <Field label="Zona húmeda / Circuito (opcional)">
-              <Select value={form.zona_humeda_id} onChange={set("zona_humeda_id")}>
-                <option value="">Ninguna</option>
-                {zonasHumedas.map((r) => <option key={r.id} value={r.id}>{r.nombre} (Aforo {r.aforo || 1})</option>)}
-              </Select>
-            </Field>
-            <Field label="Duración total (prep+trat+limpieza min)">
+            <Field label="Duración total (min)">
               <TextInput type="number" min="15" value={form.duracion_total_min} onChange={set("duracion_total_min")} />
             </Field>
 
@@ -296,7 +274,7 @@ export default function CitaForm({ open, onOpenChange, pacientes, medicos, espec
 
             <Field label="Tipo de atención">
               <Select value={form.tipo_atencion} onChange={set("tipo_atencion")}>
-                {["Consulta", "Control", "Procedimiento", "Cabina / Spa", "Circuito", "Emergencia"].map((t) => <option key={t}>{t}</option>)}
+                {["Consulta", "Control", "Procedimiento", "Emergencia"].map((t) => <option key={t}>{t}</option>)}
               </Select>
             </Field>
             <Field label="Anticipo pagado ($)">
