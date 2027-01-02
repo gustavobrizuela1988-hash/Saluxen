@@ -1,5 +1,7 @@
 import { rutaPermitida } from "@/lib/alcance";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { aplicarTema, temaPorId } from "@/lib/temas";
+import { hexAHsl } from "@/lib/clinica";
 import { Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
@@ -9,14 +11,6 @@ import useCentroActivo from "@/hooks/useCentroActivo";
 import useMarca from "@/hooks/useMarca";
 import { centroOperacion, salirDelCentro } from "@/lib/centroActual";
 import { invalidarCatalogo } from "@/lib/catalogo";
-
-const TEMAS_FONDO = {
-  claro: { "--background": "180 20% 98%", "--card": "0 0% 100%" },
-  menta: { "--background": "162 30% 95%", "--card": "0 0% 100%" },
-  azul: { "--background": "210 38% 96%", "--card": "0 0% 100%" },
-  marfil: { "--background": "40 33% 96%", "--card": "40 25% 99%" },
-  lavanda: { "--background": "255 28% 96%", "--card": "0 0% 100%" },
-};
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -29,11 +23,27 @@ export default function Layout() {
 
   const nombreMarca = marca?.nombre_comercial || marca?.nombre_centro || "CRM Clínico Integral";
 
-  const estiloMarca = {
-    ...(TEMAS_FONDO[marca?.tema_fondo] || {}),
-    ...(primario ? { "--primary": primario, "--ring": primario, "--sidebar-primary": primario } : {}),
-    ...(secundario ? { "--gold": secundario } : {}),
-  };
+  // El tema del centro manda; si no eligió ninguno, se usa el de la plataforma.
+  const [temaPlataforma, setTemaPlataforma] = useState("");
+  useEffect(() => {
+    const cargar = () =>
+      fetch("/api/public", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "tema_plataforma" }) })
+        .then((r) => r.json())
+        .then((d) => setTemaPlataforma(d?.tema || ""))
+        .catch(() => {});
+    cargar();
+    window.addEventListener("medicapp:saas-cambio", cargar);
+    return () => window.removeEventListener("medicapp:saas-cambio", cargar);
+  }, []);
+
+  // Fuera de un centro, el propietario no hereda la marca de ningún cliente.
+  const usaCentro = !esPropietario || Boolean(operacion);
+  const temaCentro = usaCentro ? marca?.tema_fondo : "";
+  const colorPropio = usaCentro && Boolean(temaCentro || marca?.color_primario);
+  const tema = temaPorId(temaCentro || temaPlataforma || "claro") || temaPorId("claro");
+  const colorP = (colorPropio && primario) || hexAHsl(tema.p);
+  const colorS = (colorPropio && secundario) || hexAHsl(tema.s);
+  useEffect(() => aplicarTema(tema, colorP, colorS), [tema, colorP, colorS]);
 
   const volverAlPanel = () => {
     salirDelCentro();
@@ -42,7 +52,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-background lg:flex" style={estiloMarca}>
+    <div className="min-h-screen bg-background lg:flex">
       <aside className="no-print hidden border-r border-border bg-card/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col">
         <Sidebar />
       </aside>
