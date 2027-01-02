@@ -9,6 +9,7 @@ import {
   getSessionFromRequest,
   hashPassword,
   hasFeaturePermission,
+  isOwnerOnly,
   isBcryptHash,
   recordLoginFailure,
   rowVisibleForUser,
@@ -518,6 +519,13 @@ export default async function handler(req, res) {
 
     // Resto de entidades: verificar permiso de módulo/cargo
     if (!hasFeaturePermission(sessionUser, entity, action)) {
+      // Las pantallas cruzan datos de varios módulos: sin permiso, la lectura llega vacía y no bloquea la tarea
+      if (!isOwnerOnly(entity)) {
+        if (action === "list" || action === "filter") return res.status(200).json({ items: [], total: 0 });
+        if (action === "get") return res.status(200).json({ item: null });
+        if (action === "count") return res.status(200).json({ count: 0 });
+        if (action === "aggregate") return res.status(200).json({ rows: [] });
+      }
       return res.status(403).json({
         error: `No tienes permiso para realizar esta acción (${action} ${entity}, sesión: ${sessionUser.email || sessionUser.id}, cargo: ${sessionUser.cargo || "sin cargo"}).`,
       });
