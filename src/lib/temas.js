@@ -21,14 +21,31 @@ const oscuro = {
   "--sidebar-accent": "215 20% 20%", "--sidebar-accent-foreground": "210 30% 96%", "--sidebar-border": "215 18% 22%",
 };
 
+// Colores propios del menú lateral (se aplican solo dentro del menú).
+const menuColor = (fondo, activo, textoActivo = "0 0% 100%") => {
+  const [h, sat] = fondo.split(" ");
+  return {
+    "--card": fondo, "--foreground": "0 0% 97%", "--card-foreground": "0 0% 97%",
+    "--muted-foreground": `${h} 22% 76%`, "--secondary": `${h} ${sat} 26%`, "--border": `${h} ${sat} 27%`,
+    "--primary": activo, "--primary-foreground": textoActivo, "--ring": activo,
+  };
+};
+
+const tema = (id, nombre, p, s, h, fondo, menu) => ({
+  id, nombre, p, s, menu,
+  vars: { ...claro(h), "--background": fondo },
+});
+
 export const TEMAS = [
-  { id: "claro", nombre: "Esmeralda Clínica", p: "#12736b", s: "#c8963e", vars: claro(180) },
-  { id: "azul", nombre: "Azul Corporativo", p: "#1d4ed8", s: "#0ea5e9", vars: claro(214, "97%") },
-  { id: "menta", nombre: "Verde Salud", p: "#15803d", s: "#ca8a04", vars: claro(150, "96%") },
-  { id: "lavanda", nombre: "Violeta Ejecutivo", p: "#6d28d9", s: "#db2777", vars: claro(258, "97%") },
-  { id: "marfil", nombre: "Marfil y Borgoña", p: "#9f1239", s: "#b45309", vars: claro(30, "96%") },
-  { id: "grafito", nombre: "Grafito Minimal", p: "#334155", s: "#0d9488", vars: claro(215, "97%") },
-  { id: "noche", nombre: "Noche (oscuro)", p: "#14a89a", s: "#e0ac52", oscuro: true, vars: oscuro },
+  { id: "blanco", nombre: "Blanco Clínico", p: "#12736b", s: "#c8963e", menu: {}, vars: claro(180) },
+  tema("claro", "Esmeralda", "#0f766e", "#d4a24c", 172, "168 38% 93%", menuColor("178 55% 14%", "165 70% 42%", "180 60% 8%")),
+  tema("azul", "Azul Corporativo", "#1d4ed8", "#0ea5e9", 214, "214 55% 93%", menuColor("222 55% 16%", "214 90% 56%")),
+  tema("menta", "Verde Salud", "#15803d", "#ca8a04", 142, "135 35% 92%", menuColor("150 48% 15%", "135 60% 45%", "150 60% 8%")),
+  tema("lavanda", "Violeta Ejecutivo", "#6d28d9", "#db2777", 258, "258 50% 94%", menuColor("260 48% 19%", "262 80% 64%")),
+  tema("marfil", "Marfil y Borgoña", "#9f1239", "#b45309", 30, "36 46% 91%", menuColor("343 55% 19%", "36 75% 58%", "343 55% 12%")),
+  tema("grafito", "Grafito", "#334155", "#0d9488", 215, "215 20% 91%", menuColor("218 24% 15%", "174 65% 42%", "218 30% 8%")),
+  { id: "noche", nombre: "Noche (oscuro)", p: "#14a89a", s: "#e0ac52", oscuro: true, vars: oscuro,
+    menu: menuColor("218 35% 6%", "174 72% 40%", "218 35% 6%") },
 ];
 
 export const temaPorId = (id) => TEMAS.find((t) => t.id === id);
@@ -43,7 +60,7 @@ export function aplicarTema(tema, primario, secundario) {
   };
   Object.entries(vars).forEach(([k, v]) => raiz.style.setProperty(k, v));
   raiz.style.colorScheme = tema?.oscuro ? "dark" : "light";
-  document.body.style.backgroundImage = tema && tema.id !== "claro" ? "none" : "";
+  document.body.style.backgroundImage = tema && tema.id !== "blanco" ? "none" : "";
   return () => {
     Object.keys(vars).forEach((k) => raiz.style.removeProperty(k));
     raiz.style.colorScheme = "";
