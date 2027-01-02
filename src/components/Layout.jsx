@@ -40,7 +40,7 @@ export default function Layout() {
   const usaCentro = !esPropietario || Boolean(operacion);
   const temaCentro = usaCentro ? marca?.tema_fondo : "";
   const colorPropio = usaCentro && Boolean(temaCentro || marca?.color_primario);
-  const tema = temaPorId(temaCentro || temaPlataforma || "claro") || temaPorId("claro");
+  const tema = temaPorId(temaCentro || temaPlataforma || "blanco") || temaPorId("blanco");
   const colorP = (colorPropio && primario) || hexAHsl(tema.p);
   const colorS = (colorPropio && secundario) || hexAHsl(tema.s);
   useEffect(() => aplicarTema(tema, colorP, colorS), [tema, colorP, colorS]);
@@ -53,14 +53,14 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-background lg:flex">
-      <aside className="no-print hidden border-r border-border bg-card/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col">
+      <aside style={tema.menu} className="no-print hidden border-r border-border bg-card text-foreground lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col">
         <Sidebar />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-foreground/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-card shadow-2xl">
+          <aside style={tema.menu} className="absolute left-0 top-0 flex h-full w-72 flex-col bg-card text-foreground shadow-2xl">
             <button
               onClick={() => setOpen(false)}
               className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"
