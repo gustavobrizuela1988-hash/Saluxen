@@ -197,10 +197,30 @@ export const ALLOWED_ENTITIES = new Set([
   "Cie10",
   "ChatClinica",
   "WhatsAppMensaje",
+  "Antropometria",
+  "AutomatizacionSaaS",
+  "CartaAval",
+  "CheckinNutricion",
+  "ConfiguracionSaas",
+  "ConfiguracionWhatsApp",
+  "ConsentimientoPlantilla",
+  "GiftCard",
+  "InventarioItem",
+  "LeadMedico",
+  "LogAutomatizacion",
+  "Membresia",
+  "PagoCliente",
+  "Plan",
+  "Recordatorio",
+  "ReglaContraindicacion",
+  "Seguimiento",
 ]);
 
-const GLOBAL_ENTITIES = new Set(["Cie10", "PlanSaas"]);
-const OWNER_ONLY_ENTITIES = new Set(["Lead", "Demo", "PagoSaas", "PlanSaas"]);
+export const GLOBAL_ENTITIES = new Set(["Cie10", "PlanSaas", "Plan"]);
+const OWNER_ONLY_ENTITIES = new Set([
+  "Lead", "Demo", "PagoSaas", "PlanSaas", "LeadMedico", "PagoCliente",
+  "AutomatizacionSaaS", "ConfiguracionSaas", "ConfiguracionWhatsApp",
+]);
 
 const PERMISOS_POR_CARGO_SRV = {
   Administrador: new Set(["panel", "pacientes", "consultas", "agenda", "recordatorios", "ordenes", "tratamientos", "finanzas", "reportes", "materiales"]),
@@ -208,7 +228,10 @@ const PERMISOS_POR_CARGO_SRV = {
   Nutricionista: new Set(["panel", "pacientes", "consultas", "agenda", "tratamientos"]),
   "Recepción": new Set(["panel", "pacientes", "agenda", "recordatorios"]),
   "Enfermería": new Set(["panel", "pacientes", "consultas", "agenda", "recordatorios"]),
-  "Facturación": new Set(["panel", "finanzas", "tratamientos", "reportes"]),
+  "Facturación": new Set(["panel", "pacientes", "finanzas", "tratamientos", "reportes"]),
+  Laboratorio: new Set(["panel", "pacientes", "ordenes"]),
+  "Imágenes": new Set(["panel", "pacientes", "ordenes"]),
+  Otro: new Set(["panel", "pacientes", "agenda"]),
 };
 
 const ENTITY_FEATURE = {
@@ -225,15 +248,29 @@ const ENTITY_FEATURE = {
   MaterialQuirurgico: "materiales",
   ChatClinica: "recordatorios",
   WhatsAppMensaje: "recordatorios",
+  Recordatorio: "recordatorios",
+  Seguimiento: "recordatorios",
+  LogAutomatizacion: "recordatorios",
+  Antropometria: "consultas",
+  CheckinNutricion: "consultas",
+  CartaAval: "finanzas",
+  GiftCard: "finanzas",
+  Membresia: "finanzas",
 };
 
 export function hasFeaturePermission(user, entity, action) {
   if (!user) return false;
-  if (user.role === "admin" || user.cargo === "Administrador") return true;
+  if (user.role === "admin") return true;
+  // Los datos de la plataforma son solo del propietario, tampoco del administrador de un centro
   if (OWNER_ONLY_ENTITIES.has(entity)) return false;
 
   // Configuracion, Especialidad, Medico, ServicioClinico, RecursoClinico: lectura permitida al personal del centro
   const isWrite = ["create", "bulkCreate", "update", "updateMany", "delete", "deleteMany"].includes(action);
+  if (GLOBAL_ENTITIES.has(entity)) return !isWrite;
+  if (user.cargo === "Administrador") {
+    // Un centro puede editar su ficha, pero no crear ni borrar centros
+    return entity !== "Centro" || !isWrite || action === "update";
+  }
   if (entity === "Centro") return !isWrite;
   if (entity === "User") return false;
   if (["Configuracion", "Especialidad", "Medico", "ServicioClinico", "RecursoClinico", "AsistenciaPersonal"].includes(entity)) {
