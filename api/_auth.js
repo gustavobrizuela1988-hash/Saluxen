@@ -258,6 +258,15 @@ const ENTITY_FEATURE = {
   Membresia: "finanzas",
 };
 
+// Escritura en datos de configuración: basta con tener uno de estos permisos
+const CONFIG_FEATURES = {
+  Configuracion: ["ajustes", "finanzas"],
+  Especialidad: ["especialidades", "ajustes"],
+  Medico: ["medicos"],
+  ServicioClinico: ["ajustes"],
+  RecursoClinico: ["ajustes"],
+};
+
 export function hasFeaturePermission(user, entity, action) {
   if (!user) return false;
   if (user.role === "admin") return true;
@@ -271,19 +280,18 @@ export function hasFeaturePermission(user, entity, action) {
     // Un centro puede editar su ficha, pero no crear ni borrar centros
     return entity !== "Centro" || !isWrite || action === "update";
   }
-  if (entity === "Centro") return !isWrite;
   if (entity === "User") return false;
-  if (["Configuracion", "Especialidad", "Medico", "ServicioClinico", "RecursoClinico", "AsistenciaPersonal"].includes(entity)) {
-    if (!isWrite) return true;
-    // Solo admin de centro puede modificar staff/config (medico puede crear AsistenciaPersonal? control-equipo es admin)
-    return false;
-  }
-
-  const feat = ENTITY_FEATURE[entity];
-  if (!feat) return true;
   const userPerms = Array.isArray(user.permisos) && user.permisos.length > 0
     ? new Set(user.permisos)
     : (PERMISOS_POR_CARGO_SRV[user.cargo] || new Set(["panel"]));
+  // El personal solo puede actualizar la ficha del centro (cleanInput limita los campos)
+  if (entity === "Centro") return !isWrite || action === "update";
+  if (entity === "AsistenciaPersonal") return true;
+  const requiere = CONFIG_FEATURES[entity];
+  if (requiere) return !isWrite || requiere.some((f) => userPerms.has(f));
+
+  const feat = ENTITY_FEATURE[entity];
+  if (!feat) return true;
   return userPerms.has(feat);
 }
 
