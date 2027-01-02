@@ -8,6 +8,7 @@ const invalidarSaas = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("medicapp:saas-cambio"));
 };
 import PageHeader from "@/components/PageHeader";
+import SelectorTema from "@/components/SelectorTema";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/FormField";
 
 export const Route = createFileRoute("/_authed/saas-perfil")({ component: SaasPerfil });
@@ -105,6 +106,20 @@ function SaasPerfil() {
     }).catch(() => {});
   }, []);
 
+  const guardarTema = async (t) => {
+    try {
+      const page = await base44.entities.ConfiguracionSaas.list({ limit: 1 });
+      const actual = (page?.items || [])[0];
+      if (actual) await base44.entities.ConfiguracionSaas.update(actual.id, { tema: t.id });
+      else setRegistroId((await base44.entities.ConfiguracionSaas.create({ ...DEFAULT_SAAS, tema: t.id })).id);
+      setForm((f) => ({ ...f, tema: t.id }));
+      window.dispatchEvent(new Event("medicapp:saas-cambio"));
+      toast.success(`Tema «${t.nombre}» aplicado.`);
+    } catch (err) {
+      toast.error(err?.message || "No se pudo guardar el tema.");
+    }
+  };
+
   const guardarCredencialesPropietario = async (e) => {
     e.preventDefault();
     const email = String(ownerCreds.email || "").trim().toLowerCase();
@@ -189,7 +204,7 @@ function SaasPerfil() {
 
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {/* Tarjeta 1 (Izquierda): Identidad de la Plataforma y Datos de la Empresa */}
-        <section className="rounded-2xl border border-border bg-white p-6 shadow-sm dark:bg-card">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h2 className="mb-1 flex items-center gap-2 text-[15px] font-semibold">
             <Building2 className="h-4 w-4 text-blue-600" /> Identidad de la Plataforma y Datos de la Empresa
           </h2>
@@ -296,7 +311,7 @@ function SaasPerfil() {
 
         <div className="space-y-5">
           {/* Tarjeta 2 (Derecha arriba): Contacto del Administrador y Soporte SaaS */}
-          <section className="rounded-2xl border border-border bg-white p-6 shadow-sm dark:bg-card">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <h2 className="mb-1 flex items-center gap-2 text-[15px] font-semibold">
               <Mail className="h-4 w-4 text-blue-600" /> Contacto del Administrador y Soporte SaaS
             </h2>
@@ -342,7 +357,7 @@ function SaasPerfil() {
           </section>
 
           {/* Tarjeta 3 (Derecha abajo): General / Reglas del Sistema SaaS */}
-          <section className="rounded-2xl border border-border bg-white p-6 shadow-sm dark:bg-card">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <h2 className="mb-1 flex items-center gap-2 text-[15px] font-semibold">
               <ShieldCheck className="h-4 w-4 text-blue-600" /> General / Reglas del Sistema SaaS
             </h2>
@@ -433,6 +448,14 @@ function SaasPerfil() {
       </div>
 
       {/* Credenciales del propietario */}
+      <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <h2 className="mb-1 text-[14px] font-semibold">Tema general del CRM</h2>
+        <p className="mb-3 text-[11.5px] text-muted-foreground">
+          Se aplica a su panel y a todos los centros que no hayan elegido un tema propio.
+        </p>
+        <SelectorTema valor={form.tema || "claro"} onSelect={guardarTema} />
+      </section>
+
       <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2.5 border-b border-border pb-3">
           <KeyRound className="h-5 w-5 text-blue-600" />
