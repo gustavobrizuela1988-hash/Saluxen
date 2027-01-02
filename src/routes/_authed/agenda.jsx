@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Link2, MessageCircle, Plus, QrCode, AlertTriangle, CalendarPlus, Cpu, Sparkles, Columns3, List } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Link2, MessageCircle, Plus, QrCode, AlertTriangle, CalendarPlus, Columns3, List } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { centroIdActual, filtroCentro } from "@/lib/centroActual";
 import { googleCalendarUrl, procesarRecordatoriosAutomaticos } from "@/lib/recordatoriosAuto";
 import { crearRecursoPorDefectoSiVacio } from "@/lib/seguridadClinica";
+import { finalizarCitaConDescuento } from "@/lib/citas";
 import { QrLocal } from "@/components/ui/qr-local";
 import PageHeader from "@/components/PageHeader";
 import CitaForm from "@/components/agenda/CitaForm";
-import CabinaModal, { finalizarCitaConDescuento } from "@/components/agenda/CabinaModal";
-import RecursosYProtocolosPanel from "@/components/agenda/RecursosYProtocolosPanel";
 import { Button, Select } from "@/components/forms/FormField";
 import {
   CENTRO, ESTADOS_CITA, PLANTILLA_WHATSAPP_DEFAULT, fmtFechaLarga, money, renderPlantilla, toISODate, waLink,
@@ -28,8 +27,6 @@ function Agenda() {
   const [especialidades, setEspecialidades] = useState([]);
   const [config, setConfig] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [recursosOpen, setRecursosOpen] = useState(false);
-  const [cabinaCita, setCabinaCita] = useState(null);
   const [vista, setVista] = useState("lista");
   const [recursos, setRecursos] = useState([]);
   const [centroId, setCentroId] = useState("");
@@ -137,9 +134,6 @@ function Agenda() {
           }}
         >
           <Link2 className="h-3.5 w-3.5" /> Copiar enlace citas 24/7
-        </Button>
-        <Button variant="outline" onClick={() => setRecursosOpen(true)}>
-          <Cpu className="h-3.5 w-3.5" /> Cabinas y Reglas
         </Button>
         <Button onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Nueva cita
@@ -253,17 +247,17 @@ function Agenda() {
             </button>
             <button
               type="button"
-              onClick={() => setVista("cabina")}
-              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "cabina" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              onClick={() => setVista("consultorio")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "consultorio" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
             >
-              <Columns3 className="h-3 w-3" /> Por Cabina
+              <Columns3 className="h-3 w-3" /> Por Consultorio
             </button>
             <button
               type="button"
-              onClick={() => setVista("terapeuta")}
-              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "terapeuta" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              onClick={() => setVista("medico")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold ${vista === "medico" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
             >
-              <Columns3 className="h-3 w-3" /> Por Terapeuta
+              <Columns3 className="h-3 w-3" /> Por Médico
             </button>
           </div>
           <input
@@ -286,13 +280,13 @@ function Agenda() {
         </div>
       ) : vista !== "lista" ? (
         <div className="grid gap-3 overflow-x-auto md:grid-cols-2 xl:grid-cols-4">
-          {(vista === "cabina"
-            ? [...recursos.filter((r) => r.tipo === "Cabina" || r.tipo === "Consultorio" || r.tipo === "Zona húmeda").map((r) => ({ id: r.id, nombre: r.nombre })), { id: "", nombre: "Sin cabina asignada" }]
+          {(vista === "consultorio"
+            ? [...recursos.filter((r) => r.tipo === "Consultorio" || r.tipo === "Sala").map((r) => ({ id: r.id, nombre: r.nombre })), { id: "", nombre: "Sin consultorio asignado" }]
             : [...medicos.map((m) => ({ id: m.id, nombre: m.nombre_completo })), { id: "", nombre: "Sin asignar" }]
           ).map((col) => {
             const listaCol = citas.filter((c) =>
-              vista === "cabina"
-                ? (col.id ? (c.cabina_id === col.id || c.zona_humeda_id === col.id) : (!c.cabina_id && !c.zona_humeda_id))
+              vista === "consultorio"
+                ? (col.id ? c.cabina_id === col.id : !c.cabina_id)
                 : (col.id ? c.medico_id === col.id : !c.medico_id)
             );
             return (
@@ -312,11 +306,6 @@ function Agenda() {
                       </div>
                       <p className="font-semibold">{c.paciente_nombre}</p>
                       <p className="text-[11px] text-muted-foreground">{c.servicio_nombre || c.especialidad}</p>
-                      <div className="flex gap-1.5 pt-1">
-                        <button type="button" onClick={() => setCabinaCita(c)} className="rounded bg-primary/10 px-2 py-1 text-[10.5px] font-semibold text-primary">
-                          Abrir Cabina
-                        </button>
-                      </div>
                     </div>
                   ))
                 )}
@@ -363,9 +352,6 @@ function Agenda() {
                   <Select className="w-[155px]" value={c.estado_cita} onChange={(e) => cambiarEstado(c, e.target.value)}>
                     {ESTADOS_CITA.map((e) => <option key={e}>{e}</option>)}
                   </Select>
-                  <Button variant="outline" onClick={() => setCabinaCita(c)}>
-                    <Sparkles className="h-3.5 w-3.5 text-primary" /> Cabina
-                  </Button>
                   <Button variant="outline" onClick={() => enviarWhatsApp(c)} disabled={!c.paciente_telefono}>
                     <MessageCircle className="h-3.5 w-3.5" /> {c.recordatorio_enviado ? "Reenviar" : "Enviar WhatsApp"}
                   </Button>
@@ -400,17 +386,6 @@ function Agenda() {
         especialidades={especialidades}
         fecha={fecha}
         onSaved={cargarCitas}
-      />
-      <CabinaModal
-        open={Boolean(cabinaCita)}
-        onOpenChange={(v) => !v && setCabinaCita(null)}
-        cita={cabinaCita}
-        onSaved={cargarCitas}
-      />
-      <RecursosYProtocolosPanel
-        open={recursosOpen}
-        onOpenChange={setRecursosOpen}
-        onUpdated={() => crearRecursoPorDefectoSiVacio().then(setRecursos).catch(() => {})}
       />
     </div>
   );

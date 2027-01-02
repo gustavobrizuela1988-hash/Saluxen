@@ -171,13 +171,9 @@ function Ajustes() {
   return (
     <div>
       <PageHeader
-        eyebrow={ctx.esSpa ? "Configuración del Spa" : "Configuración"}
-        title={ctx.esSpa ? "Ajustes del Spa" : "Ajustes del centro"}
-        description={
-          ctx.esSpa
-            ? "Personaliza el nombre, logos de portada y recibo, colores, tema visual y recordatorios de tu Spa."
-            : "Identidad institucional usada en los PDF, plantilla de recordatorios y referencias de interoperabilidad."
-        }
+        eyebrow="Configuración"
+        title="Ajustes del centro"
+        description="Identidad institucional usada en los PDF, plantilla de recordatorios y referencias de interoperabilidad."
       >
         <Button onClick={guardar}>
           <Save className="h-3.5 w-3.5" /> {guardado ? "Guardado" : "Guardar cambios"}
@@ -186,22 +182,20 @@ function Ajustes() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="surface p-5">
-          <h2 className="mb-3 text-[14px] font-semibold">
-            {ctx.esSpa ? "Datos del Spa / Centro de Estética" : "Identidad de la clínica"}
-          </h2>
+          <h2 className="mb-3 text-[14px] font-semibold">Identidad de la clínica</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={ctx.esSpa ? "Nombre del Spa" : "Nombre del centro"} className="sm:col-span-2">
+            <Field label="Nombre del centro" className="sm:col-span-2">
               <TextInput
                 value={form.nombre_centro}
                 onChange={set("nombre_centro")}
-                placeholder={ctx.esSpa ? "Ej: Aluminum Spa / Centro de Estética" : "Ej: Clínica Salud Integral C.A."}
+                placeholder="Ej: Clínica Salud Integral C.A."
               />
             </Field>
             <Field label="Nombre del propietario / responsable" className="sm:col-span-2" hint="Se imprime en el pie de cada comprobante PDF.">
               <TextInput
                 value={form.responsable_nombre || ""}
                 onChange={set("responsable_nombre")}
-                placeholder={ctx.esSpa ? "Ej: Valeria Mendoza" : "Dra. Elena Suárez"}
+                placeholder="Dra. Elena Suárez"
               />
             </Field>
             <Field label="RIF">
@@ -211,7 +205,7 @@ function Ajustes() {
               <TextInput value={form.telefono} onChange={set("telefono")} placeholder="0412-1465902" />
             </Field>
             <Field label="Instagram" className="sm:col-span-2">
-              <TextInput value={form.instagram} onChange={set("instagram")} placeholder={ctx.esSpa ? "@mispa" : "@miclinica"} />
+              <TextInput value={form.instagram} onChange={set("instagram")} placeholder="@miclinica" />
             </Field>
             <Field label="Dirección" className="sm:col-span-2">
               <TextArea rows={2} value={form.direccion} onChange={set("direccion")} />
@@ -219,7 +213,7 @@ function Ajustes() {
           </div>
         </section>
 
-        <IdentidadMarca form={form} set={set} setForm={setForm} esSpa={ctx.esSpa} />
+        <IdentidadMarca form={form} set={set} setForm={setForm} />
 
         <section className="surface p-5">
           <h2 className="mb-1 text-[14px] font-semibold">Plantilla de recordatorio WhatsApp</h2>
@@ -253,9 +247,8 @@ function Ajustes() {
           </div>
         </section>
 
-        {!ctx.esSpa && (
-          <section className="surface p-5">
-            <h2 className="mb-1 text-[14px] font-semibold">Tarifas de consulta</h2>
+        <section className="surface p-5">
+          <h2 className="mb-1 text-[14px] font-semibold">Tarifas de consulta</h2>
             <p className="mb-3 text-[11.5px] text-muted-foreground">
               El costo que cobra el centro. Cuando se registra una consulta, ese monto entra automáticamente en Ingresos y
               egresos.
@@ -291,7 +284,6 @@ function Ajustes() {
             </div>
             <p className="mt-2 text-[10.5px] text-muted-foreground">Deje 0 si no desea registrar ingresos automáticos.</p>
           </section>
-        )}
 
         <section className="surface p-5">
           <h2 className="mb-1 text-[14px] font-semibold">Respaldo e importación</h2>
@@ -326,15 +318,13 @@ function Ajustes() {
                   placeholder="Dra. Elena Suárez"
                 />
               </Field>
-              {!ctx.esSpa && (
-                <Field label="Código MPPS" hint="Ministerio del Poder Popular para la Salud. Se imprime en sus documentos.">
-                  <TextInput
-                    value={mppsPerfil}
-                    onChange={(e) => setMppsPerfil(e.target.value)}
-                    placeholder="MPPS 108245"
-                  />
-                </Field>
-              )}
+              <Field label="Código MPPS" hint="Ministerio del Poder Popular para la Salud. Se imprime en sus documentos.">
+                <TextInput
+                  value={mppsPerfil}
+                  onChange={(e) => setMppsPerfil(e.target.value)}
+                  placeholder="MPPS 108245"
+                />
+              </Field>
               <Field label="Correo de la cuenta">
                 <div className="flex h-[38px] items-center rounded-lg border border-dashed border-border bg-card px-3 text-[12.5px] text-muted-foreground">
                   {user?.email || "—"}
@@ -358,16 +348,14 @@ function Ajustes() {
 
         <CambiarClaveDialog open={claveOpen} onOpenChange={setClaveOpen} targetUser={user} isSelf />
 
-        {!ctx.esSpa && puedeVerMateriales && <MaterialesQuirurgicosSection />}
+        {puedeVerMateriales && <MaterialesQuirurgicosSection />}
 
         <section className="surface p-5">
           <h2 className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
             <ShieldCheck className="h-4 w-4 text-primary" /> Acceso y seguridad
           </h2>
           <p className="text-[12px] leading-relaxed text-muted-foreground">
-            {ctx.esSpa
-              ? "La información de tus clientes y sesiones es confidencial. Todo el equipo autorizado de este Spa comparte clientes, sesiones, citas e inventario sin mezclarse con otros negocios."
-              : "La historia clínica es información sensible. Todo el personal de este centro comparte pacientes, consultas y órdenes, y ningún usuario de otro centro puede ver estos datos: el propietario del CRM asigna cada cuenta a su centro desde el panel de plataforma."}
+            La historia clínica es información sensible. Todo el personal de este centro comparte pacientes, consultas y órdenes, y ningún usuario de otro centro puede ver estos datos: el propietario del CRM asigna cada cuenta a su centro desde el panel de plataforma.
           </p>
           <ul className="mt-3 space-y-1.5 text-[11.5px] text-muted-foreground">
             <li>· Trazabilidad: cada comprobante y sesión referencia su <span className="font-mono">id_consulta</span> y <span className="font-mono">id_paciente</span>.</li>

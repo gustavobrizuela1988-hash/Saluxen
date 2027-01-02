@@ -19,7 +19,7 @@ export const ESTADOS_CITA = [
   "Pendiente de confirmación",
   "Confirmada",
   "En sala de espera",
-  "En cabina",
+  "En consulta",
   "Finalizada",
   "Reprogramada",
   "No-show",

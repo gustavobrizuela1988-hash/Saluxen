@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, PackagePlus, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro, filtroCentro } from "@/lib/centroActual";
-import { AREAS_SPA_CATALOGO, INSUMOS_SPA_INICIALES } from "@/lib/especialidades";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { money, toISODate } from "@/lib/clinica";
 import { cn } from "@/lib/utils";
 
-const TIPOS_INSUMO_MED = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
-const AREAS_INSUMO_MED = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "General"];
-const TIPOS_INSUMO_SPA = ["Producto facial/corporal", "Aceite / Esencia", "Descartable", "Insumo de cabina", "Producto uso en casa"];
-const AREAS_INSUMO_SPA = [...AREAS_SPA_CATALOGO, "Cabina general"];
+const TIPOS_INSUMO = ["Vacuna", "Medicina", "Descartable", "Insumo clínico", "Reactivo"];
+const AREAS_INSUMO = ["Pediatría", "Vacunación", "Medicina General", "Enfermería", "Ginecología", "Odontología", "Laboratorio", "Nutrición", "General"];
 
 const VACIO = {
   nombre: "",
@@ -27,9 +24,7 @@ const VACIO = {
   proveedor: "",
 };
 
-export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
-  const TIPOS_INSUMO = esSpa ? TIPOS_INSUMO_SPA : TIPOS_INSUMO_MED;
-  const AREAS_INSUMO = esSpa ? AREAS_INSUMO_SPA : AREAS_INSUMO_MED;
+export default function InventarioTab({ onMovimientoCreado }) {
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [filtroTipo, setFiltroTipo] = useState("");
@@ -187,24 +182,6 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
     cargar();
   };
 
-  const cargarInsumosSpa = async () => {
-    const existentes = new Set(items.map((x) => (x.nombre || "").trim().toLowerCase()));
-    const faltantes = INSUMOS_SPA_INICIALES.filter(
-      (ins) => !existentes.has((ins.nombre || "").trim().toLowerCase())
-    );
-    if (faltantes.length === 0) {
-      toast.info("Los insumos estándar de Spa ya están cargados en el inventario.");
-      return;
-    }
-    await Promise.all(
-      faltantes.map(async (ins) =>
-        base44.entities.Inventario.create(await conCentro(ins))
-      )
-    );
-    toast.success(`Se cargaron ${faltantes.length} insumos estándar de Spa.`);
-    cargar();
-  };
-
   const eliminar = async (item) => {
     if (!window.confirm(`¿Eliminar "${item.nombre}" del inventario?`)) return;
     await base44.entities.Inventario.delete(item.id);
@@ -249,7 +226,7 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
       <div className="flex flex-wrap items-center gap-2">
         <TextInput
           className="min-w-[200px] flex-1"
-          placeholder={esSpa ? "Buscar insumo, aceite, descartable o lote…" : "Buscar vacuna, medicina, descartable o lote…"}
+          placeholder="Buscar vacuna, medicina, descartable o lote…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -261,13 +238,8 @@ export default function InventarioTab({ onMovimientoCreado, esSpa = false }) {
           <option value="">Todas las áreas</option>
           {AREAS_INSUMO.map((a) => <option key={a}>{a}</option>)}
         </Select>
-        {esSpa && (
-          <Button type="button" variant="outline" onClick={cargarInsumosSpa}>
-            <Sparkles className="h-3.5 w-3.5" /> Cargar insumos estándar de Spa
-          </Button>
-        )}
         <Button onClick={abrirNuevo}>
-          <Plus className="h-3.5 w-3.5" /> {esSpa ? "Agregar insumo / producto" : "Agregar insumo / vacuna"}
+          <Plus className="h-3.5 w-3.5" /> Agregar insumo / vacuna
         </Button>
       </div>
 

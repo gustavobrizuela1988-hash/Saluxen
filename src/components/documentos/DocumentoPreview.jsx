@@ -1,4 +1,3 @@
-import { esAreaSpa } from "@/lib/areas";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
@@ -48,14 +47,13 @@ export default function DocumentoPreview({ consultaId, tipo, open, onOpenChange 
   }, [open, consultaId, tipo]);
 
   const conCampos = consulta ? { ...consulta, __campos: camposEspecialidad(consulta) } : null;
-  const esSpa = esAreaSpa(consulta?.especialidad);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[900px] gap-0 p-0">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <DialogTitle className="text-[15px]">
-            {esSpa ? "Comprobante / Recibo de Sesión" : DOC_TIPOS[tipo]?.label || "Documento"}
+            {DOC_TIPOS[tipo]?.label || "Documento"}
           </DialogTitle>
           <p className="text-[11.5px] text-muted-foreground">
             {consulta ? `${consulta.id_consulta} · ${consulta.paciente_nombre} · tamaño carta` : "Cargando documento…"}

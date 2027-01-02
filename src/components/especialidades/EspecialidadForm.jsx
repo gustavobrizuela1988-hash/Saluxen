@@ -96,7 +96,7 @@ export default function EspecialidadForm({ open, onOpenChange, especialidad, onS
         <form onSubmit={guardar} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-[1.6fr_100px_110px]">
             <Field label="Nombre">
-              <TextInput value={form.nombre} onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))} placeholder="Spa / Centro de Estética" />
+              <TextInput value={form.nombre} onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))} placeholder="Cardiología" />
             </Field>
             <Field label="Orden">
               <TextInput type="number" value={form.orden} onChange={(e) => setForm((f) => ({ ...f, orden: e.target.value }))} />

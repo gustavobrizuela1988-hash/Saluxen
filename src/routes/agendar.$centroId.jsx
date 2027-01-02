@@ -48,16 +48,6 @@ function AgendarPublico() {
         // El enlace muestra solo lo que corresponde al tipo de centro.
         let listMed = porCentro(meds?.items || [], c, "especialidad_principal");
         let listEsp = porCentro(esps?.items || [], c, "nombre");
-        if (esCentroSpa(c)) {
-          // En spa se elige el servicio; salen las áreas marcadas en cada especialista.
-          listMed = listMed.map((m) => ({
-            ...m,
-            especialidades_secundarias: [...(m.especialidades_secundarias || []), ...(m.areas_capacitacion || [])],
-          }));
-          const servicios = [...new Set(listMed.flatMap((m) =>
-            m.areas_capacitacion?.length ? m.areas_capacitacion : [m.especialidad_principal]))].filter(Boolean);
-          listEsp = servicios.map((nombre) => ({ id: nombre, nombre }));
-        }
         setEspecialidades(listEsp);
         setMedicos(listMed);
         setCitasExistentes(cits?.items || []);
@@ -165,8 +155,6 @@ function AgendarPublico() {
     }
   };
 
-  const spa = esCentroSpa(centro);
-
   if (cargando) {
     return <div className="grid min-h-screen place-items-center text-[13px] text-muted-foreground">Cargando agenda del centro…</div>;
   }
@@ -206,15 +194,15 @@ function AgendarPublico() {
         ) : (
           <form onSubmit={enviar} className="surface space-y-3.5 p-6">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={spa ? "Servicio / procedimiento" : "Especialidad"}>
+              <Field label="Especialidad">
                 <Select value={form.especialidad} onChange={(e) => cambiarEspecialidad(e.target.value)}>
-                  <option value="">{spa ? "Elige un servicio" : "Todas las especialidades"}</option>
+                  <option value="">Todas las especialidades</option>
                   {especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
                 </Select>
               </Field>
-              <Field label={spa ? "Especialista" : "Médico especialista"}>
+              <Field label="Médico especialista">
                 <Select value={form.medico_id} onChange={set("medico_id")}>
-                  <option value="">{spa ? "Cualquier especialista disponible" : "Cualquier médico disponible"}</option>
+                  <option value="">Cualquier médico disponible</option>
                   {listaMedicos.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.nombre_completo}{m.especialidad_principal ? ` — ${m.especialidad_principal}` : ""}
@@ -247,7 +235,7 @@ function AgendarPublico() {
                   </div>
                 )}
               </Field>
-              <Field label={spa ? "Nombre completo del cliente" : "Nombre completo del paciente"} className="sm:col-span-2">
+              <Field label="Nombre completo del paciente" className="sm:col-span-2">
                 <TextInput value={form.nombre_completo} onChange={set("nombre_completo")} placeholder="María Fernanda Rojas" required />
               </Field>
               <Field label="Cédula de identidad">
@@ -259,11 +247,9 @@ function AgendarPublico() {
               <Field label="Correo electrónico (opcional)" className="sm:col-span-2">
                 <TextInput type="email" value={form.correo} onChange={set("correo")} placeholder="correo@ejemplo.com" />
               </Field>
-              {!spa && (
               <Field label="Motivo de consulta (opcional)" className="sm:col-span-2">
                 <TextInput value={form.motivo} onChange={set("motivo")} placeholder="Control general / Vacunación" />
               </Field>
-              )}
             </div>
             <Button type="submit" disabled={enviando || !atiendeHoy} className="w-full">
               <Clock className="h-4 w-4" /> {enviando ? "Confirmando…" : "Confirmar cita"}

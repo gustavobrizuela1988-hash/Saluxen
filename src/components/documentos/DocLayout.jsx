@@ -1,4 +1,3 @@
-import { esAreaSpa } from "@/lib/areas";
 import BrandMark from "@/components/BrandMark";
 import { QrLocal } from "@/components/ui/qr-local";
 import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
@@ -6,7 +5,6 @@ import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
 const linea = (color) => ({ borderTop: `1px solid ${color}`, opacity: 0.25 });
 
 export default function DocLayout({ consulta, config, centroActivo, tipo, children }) {
-  const esSpa = esAreaSpa(consulta?.especialidad);
   const centro = {
     nombre: centroActivo?.nombre || config?.nombre_comercial || config?.nombre_centro || CENTRO.nombre,
     rif: config?.rif || CENTRO.rif,
@@ -16,7 +14,7 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
     direccion: config?.direccion || CENTRO.direccion,
   };
   const acento = config?.color_primario || "#12736b";
-  const logoDoc = config?.logo_recibo_url || (esSpa && /clinica-demo/i.test(config?.logo_url || "") ? "" : config?.logo_url);
+  const logoDoc = config?.logo_recibo_url || config?.logo_url;
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
   const origin = typeof window !== "undefined" ? window.location.origin : "https://Saluxen-353v.vercel.app";
@@ -53,7 +51,7 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
               <p style={{ fontSize: 15, fontWeight: 700, letterSpacing: 0.2, lineHeight: 1.15, color: acento }}>{centro.nombre}</p>
               {centro.rif && <p style={{ fontSize: 10.5, color: "#4a6b72" }}>RIF {centro.rif}</p>}
               <p style={{ fontSize: 10, color: "#4a6b72" }}>
-                {esSpa ? "Comprobante de Sesión / Recibo de Procedimientos" : DOC_TIPOS[tipo]?.label}
+                {DOC_TIPOS[tipo]?.label}
               </p>
               {config?.encabezado_documento && (
                 <p style={{ fontSize: 9, color: "#4a6b72", marginTop: 2 }}>{config.encabezado_documento}</p>
@@ -73,12 +71,12 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
         <div style={{ ...linea(acento), marginTop: 10, marginBottom: 8 }} />
 
         <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr", gap: 6, fontSize: 10.5 }}>
-          <p><span style={{ color: "#4a6b72" }}>{esSpa ? "Cliente: " : "Paciente: "}</span><strong>{consulta.paciente_nombre}</strong></p>
-          <p><span style={{ color: "#4a6b72" }}>{esSpa ? "Sesión #: " : "Edad: "}</span><strong>{esSpa ? (consulta.sesion_numero || "1") : (consulta.paciente_edad || "—")}</strong></p>
+          <p><span style={{ color: "#4a6b72" }}>Paciente: </span><strong>{consulta.paciente_nombre}</strong></p>
+          <p><span style={{ color: "#4a6b72" }}>Edad: </span><strong>{consulta.paciente_edad || "—"}</strong></p>
           <p><span style={{ color: "#4a6b72" }}>C.I.: </span><strong>{consulta.paciente_cedula || "—"}</strong></p>
-          <p><span style={{ color: "#4a6b72" }}>{esSpa ? "Área(s): " : "Especialidad: "}</span><strong>{esSpa ? (consulta.area_procedimiento || "Spa / Estética") : consulta.especialidad}</strong></p>
+          <p><span style={{ color: "#4a6b72" }}>Especialidad: </span><strong>{consulta.especialidad}</strong></p>
           <p><span style={{ color: "#4a6b72" }}>Fecha: </span><strong>{fmtFecha(consulta.fecha_consulta)}</strong></p>
-          <p><span style={{ color: "#4a6b72" }}>{esSpa ? "Comprobante: " : "Consulta: "}</span><strong>{consulta.id_consulta}</strong></p>
+          <p><span style={{ color: "#4a6b72" }}>Consulta: </span><strong>{consulta.id_consulta}</strong></p>
         </div>
 
         {mostrarAlergias && consulta.paciente_alergias && (
@@ -106,11 +104,11 @@ export default function DocLayout({ consulta, config, centroActivo, tipo, childr
         <div style={{ ...linea(acento), marginBottom: 8 }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
           <div style={{ fontSize: 10 }}>
-            <p style={{ fontWeight: 700 }}>{consulta.medico_nombre || (esSpa ? "Especialista / Terapeuta" : "Médico tratante")}</p>
+            <p style={{ fontWeight: 700 }}>{consulta.medico_nombre || "Médico tratante"}</p>
             <p style={{ color: "#4a6b72" }}>
-              {esSpa ? "Especialista / Terapeuta Spa" : (consulta.medico_especialidad || consulta.especialidad)}
-              {!esSpa && (consulta.medico_colegiatura || config?.mpps) ? ` · MPPS ${consulta.medico_colegiatura || config?.mpps}` : ""}
-              {!esSpa && config?.colegio_num ? ` · ${config?.colegio_estado || "CM"} ${config.colegio_num}` : ""}
+              {consulta.medico_especialidad || consulta.especialidad}
+              {(consulta.medico_colegiatura || config?.mpps) ? ` · MPPS ${consulta.medico_colegiatura || config?.mpps}` : ""}
+              {config?.colegio_num ? ` · ${config?.colegio_estado || "CM"} ${config.colegio_num}` : ""}
             </p>
             {(config?.firma_digital_url || config?.sello_url) && (
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6 }}>

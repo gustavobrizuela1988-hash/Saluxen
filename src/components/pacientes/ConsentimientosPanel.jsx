@@ -8,22 +8,16 @@ import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/F
 
 const PLANTILLAS_BASE = [
   {
-    titulo: "Consentimiento para Masoterapia Clínica y Drenaje",
-    tecnica: "Masoterapia / Drenaje",
+    titulo: "Consentimiento Informado para Consulta y Procedimientos Clínicos",
+    tecnica: "Consulta / Procedimiento Clínico",
     contenido:
-      "Declaro haber informado mis antecedentes médicos, alergias, cirugías recientes y zonas con dolor o sensibilidad. Autorizo al profesional a realizar la técnica terapéutica acordada siguiendo los protocolos de seguridad.",
+      "Declaro haber informado mis antecedentes médicos, alergias, medicamentos actuales y cirugías previas. Autorizo al profesional de salud a realizar la evaluación y el procedimiento clínico acordado siguiendo los protocolos médicos de seguridad.",
   },
   {
-    titulo: "Consentimiento para Aparatología Estética (Láser / Radiofrecuencia / Criolipólisis)",
-    tecnica: "Aparatología",
+    titulo: "Consentimiento Informado para Procedimiento Médico Ambulatorio",
+    tecnica: "Procedimiento Ambulatorio",
     contenido:
-      "Confirmo no presentar marcapasos, implantes metálicos en la zona, embarazo ni uso reciente de isotretinoína o fármacos fotosensibilizantes. Comprendo los cuidados previos y posteriores indicados.",
-  },
-  {
-    titulo: "Consentimiento Médico MedSpa (Inyectables / PRP / Mesoterapia)",
-    tecnica: "MedSpa Médico",
-    contenido:
-      "Autorizo al médico especialista certificado a aplicar el procedimiento inyectable indicado tras evaluación clínica previa, conociendo beneficios, posibles hematomas transitorios y cuidados posteriores.",
+      "Autorizo al médico especialista certificado a aplicar el procedimiento indicado tras evaluación clínica previa, conociendo sus beneficios, posibles efectos transitorios y cuidados posteriores.",
   },
 ];
 

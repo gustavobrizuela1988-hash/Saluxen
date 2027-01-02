@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
-import { AlertTriangle, Apple, CheckCircle2, FileDown, MessageCircle, Plus, Scale, ShoppingCart, Sparkles } from "lucide-react";
+import { AlertTriangle, Apple, CheckCircle2, FileDown, MessageCircle, Plus, Scale, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { conCentro } from "@/lib/centroActual";
@@ -220,7 +220,6 @@ export default function Nutricion360Panel({ paciente, citas = [], onUpdated }) {
 
   const ultima = historialAntro[0];
   const anterior = historialAntro[1];
-  const sesionesCabina = citas.filter((c) => /cabina|spa|masaje|drenaje/i.test(`${c.tipo_atencion} ${c.especialidad} ${c.servicio_nombre}`));
 
   return (
     <div className="surface p-5 space-y-4">
@@ -230,7 +229,7 @@ export default function Nutricion360Panel({ paciente, citas = [], onUpdated }) {
             <Apple className="h-4 w-4 text-primary" /> Nutrición 360° & Integración Multiespecialidad
           </h3>
           <p className="text-[11.5px] text-muted-foreground">
-            Historia dietética, antropometría, planes alimentarios con lista de compras y cruce con sesiones de cabina.
+            Historia dietética, antropometría, planes alimentarios con lista de compras y seguimiento clínico.
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -409,16 +408,6 @@ export default function Nutricion360Panel({ paciente, citas = [], onUpdated }) {
 
       {tab === "checkins" && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-[12px] space-y-1">
-            <p className="font-semibold flex items-center gap-1.5 text-primary">
-              <Sparkles className="h-3.5 w-3.5" /> Integración Nutrición ↔ Spa / Cabina en Ficha Única
-            </p>
-            <p className="text-muted-foreground">
-              Sueño: <strong>{historia.sueno_horas || "—"}h</strong> · Actividad: <strong>{historia.actividad_fisica}</strong> · Sesiones de cabina registradas: <strong>{sesionesCabina.length}</strong>.
-              {historia.actividad_fisica === "Intensa" && " Sugerencia: programar descarga muscular en cabina."}
-              {paciente?.anamnesis_estetica?.cirugias_previas && " Sugerencia: ajustar aporte proteico para recuperación postoperatoria."}
-            </p>
-          </div>
           <form onSubmit={guardarCheckin} className="grid gap-2 sm:grid-cols-5 items-end">
             <Field label="Peso (kg)"><TextInput type="number" step="0.1" value={checkinForm.peso_kg} onChange={(e) => setCheckinForm((c) => ({ ...c, peso_kg: e.target.value }))} required /></Field>
             <Field label="Adherencia %"><TextInput type="number" value={checkinForm.adherencia_pct} onChange={(e) => setCheckinForm((c) => ({ ...c, adherencia_pct: e.target.value }))} /></Field>
