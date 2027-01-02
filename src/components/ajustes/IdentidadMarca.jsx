@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import SelectorTema from "@/components/SelectorTema";
 import { Button, Field, TextInput } from "@/components/forms/FormField";
 
 // Identidad de marca del centro: nombre comercial, logo y colores propios
@@ -40,13 +41,6 @@ export default function IdentidadMarca({ form, set, setForm }) {
 
   const toggle = (clave) => (e) => set(clave)({ target: { value: e.target.checked } });
 
-  const temas = [
-    { nombre: "Esmeralda Clínica", p: "#12736b", s: "#c8963e" },
-    { nombre: "Azul Médico", p: "#1d4ed8", s: "#0ea5e9" },
-    { nombre: "Violeta Hospital", p: "#6d28d9", s: "#ec4899" },
-    { nombre: "Borgoña", p: "#9f1239", s: "#d97706" },
-  ];
-
   return (
     <section className="surface p-5">
       <h2 className="mb-1 text-[14px] font-semibold">
@@ -72,48 +66,19 @@ export default function IdentidadMarca({ form, set, setForm }) {
         </Field>
 
         <div className="sm:col-span-2">
-          <p className="field-label mb-1.5">Temas predefinidos (1 clic)</p>
-          <div className="flex flex-wrap gap-1.5">
-            {temas.map((t) => (
-              <button
-                key={t.nombre}
-                type="button"
-                onClick={() => actualizarCampos({ color_primario: t.p, color_secundario: t.s })}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium hover:bg-secondary"
-              >
-                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: t.p }} />
-                {t.nombre}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sm:col-span-2">
-          <p className="field-label mb-1.5">Tema de fondo</p>
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: "claro", nombre: "Clínico Blanco", bg: "#f8fafb" },
-              { id: "menta", nombre: "Menta Suave", bg: "#eef7f4" },
-              { id: "azul", nombre: "Azul Serenidad", bg: "#eff5fb" },
-              { id: "marfil", nombre: "Marfil Cálido", bg: "#f9f6ef" },
-              { id: "lavanda", nombre: "Lavanda Zen", bg: "#f4f1fa" },
-            ].map((tf) => {
-              const activo = (form.tema_fondo || "claro") === tf.id;
-              return (
-                <button
-                  key={tf.id}
-                  type="button"
-                  onClick={() => actualizarCampos({ tema_fondo: tf.id })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                    activo ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-secondary"
-                  }`}
-                >
-                  <span className="h-3 w-3 rounded-full border border-border" style={{ backgroundColor: tf.bg }} />
-                  {tf.nombre}
-                </button>
-              );
-            })}
-          </div>
+          <p className="field-label mb-1.5">Tema del CRM (lo verá todo su equipo)</p>
+          <SelectorTema
+            valor={form.tema_fondo || ""}
+            onSelect={(t) => actualizarCampos({ tema_fondo: t.id, color_primario: t.p, color_secundario: t.s })}
+          />
+          <button
+            type="button"
+            onClick={() => actualizarCampos({ tema_fondo: "", color_primario: "", color_secundario: "" })}
+            className="mt-2 text-[11px] font-semibold text-primary underline"
+          >
+            Usar el tema de la plataforma
+          </button>
+          <p className="mt-1 text-[11px] text-muted-foreground">Guarde los cambios para aplicarlo.</p>
         </div>
 
         <Field label="Color principal">
