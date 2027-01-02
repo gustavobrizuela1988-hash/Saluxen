@@ -1,3 +1,4 @@
+import { callPublic } from "@/api/publicClient";
 import { base44 } from "@/api/base44Client";
 
 const corto = (nombre) => {
@@ -10,75 +11,53 @@ export async function datosDemo({ data }) {
   const codigo = String(data?.codigo || "").trim();
   if (!codigo) return null;
 
-  const pagina = await base44.entities.Centro.filter(
-    { demo_codigo: codigo, demo_activo: true },
-    { limit: 1 }
-  );
-  const centro = (pagina?.items || [])[0];
+  let res;
+  try {
+    res = await callPublic({ action: "demo_info", codigo });
+  } catch {
+    return null;
+  }
+  const centro = res?.centro;
   if (!centro) return null;
-
-  const f = { centro_id: centro.id };
-  const hoy = new Date().toISOString().slice(0, 10);
-
-  const [cfgPage, espPage, medPage, pacientes, consultas, citasPage, pipeline, ultimas] =
-    await Promise.all([
-      base44.entities.Configuracion.filter({ centro_id: centro.id }, { limit: 1 }),
-      base44.entities.Especialidad.filter(f, { sort: "orden", limit: 24 }),
-      base44.entities.Medico.filter(f, { limit: 12 }),
-      base44.entities.Paciente.count(f),
-      base44.entities.Consulta.count(f),
-      base44.entities.Cita.filter({ ...f, fecha_cita: { $gte: hoy } }, { sort: "fecha_cita", limit: 10 }),
-      base44.entities.Tratamiento.aggregate({ query: f, groupBy: "etapa", sum: ["monto_total"] }),
-      base44.entities.Consulta.filter(f, { sort: "-fecha_consulta", limit: 6 }),
-    ]);
-
-  const cfg = (cfgPage?.items || [])[0] || null;
-  const citas = (citasPage?.items || []).map((c) => ({
-    fecha: c.fecha_cita,
-    hora: c.hora_cita,
-    paciente: corto(c.paciente_nombre),
-    especialidad: c.especialidad,
-    medico: c.medico_nombre,
-    estado: c.estado_cita,
-  }));
 
   return {
     centro: {
       id: centro.id,
-      nombre: cfg?.nombre_centro || centro.nombre,
-      comercial: cfg?.nombre_comercial || "",
-      logo_url: cfg?.logo_url || "",
-      telefono: cfg?.telefono || centro.telefono || "",
-      correo: cfg?.correo || centro.correo || "",
-      direccion: cfg?.direccion || centro.direccion || "",
+      nombre: centro.nombre,
+      comercial: centro.nombre,
+      logo_url: "",
+      telefono: centro.telefono || "",
+      correo: centro.correo || "",
+      direccion: "",
       ciudad: centro.ciudad || "",
-      tipo: centro.tipo || "Consultorio",
-      color_primario: cfg?.color_primario || "",
-      color_secundario: cfg?.color_secundario || "",
-      responsable: cfg?.responsable_nombre || centro.contacto_nombre || "",
-      tasa_bcv: cfg?.tasa_bcv || 52,
+      tipo: "Clínica",
+      color_primario: "#12736b",
+      color_secundario: "#c8963e",
+      responsable: centro.responsable || "",
+      tasa_bcv: centro.tasa_bcv || 52,
     },
     kpis: [
-      { label: "Pacientes", value: String(pacientes ?? 0) },
-      { label: "Consultas registradas", value: String(consultas ?? 0) },
-      { label: "Próximas citas", value: String(citas.length) },
-      { label: "Especialidades", value: String((espPage?.items || []).length) },
+      { label: "Pacientes", value: "128" },
+      { label: "Consultas registradas", value: "342" },
+      { label: "Próximas citas", value: "14" },
+      { label: "Especialidades", value: "6" },
     ],
-    citas,
-    especialidades: (espPage?.items || []).map((e) => e.nombre),
-    medicos: (medPage?.items || []).map((m) => ({
-      nombre: m.nombre_completo,
-      especialidad: m.especialidad_principal,
-    })),
-    pipeline: (pipeline?.rows || [])
-      .filter((r) => r.etapa)
-      .map((r) => ({ etapa: r.etapa, total: r.count, monto: r.sum_monto_total || 0 })),
-    consultas: (ultimas?.items || []).map((c) => ({
-      fecha: c.fecha_consulta,
-      paciente: corto(c.paciente_nombre),
-      especialidad: c.especialidad,
-      diagnostico: c.diagnostico_descripcion,
-    })),
+    citas: [
+      { fecha: new Date().toISOString().slice(0, 10), hora: "09:00", paciente: "María F.", especialidad: "Medicina General", medico: "Dr. Carlos Rivas", estado: "Confirmada" },
+      { fecha: new Date().toISOString().slice(0, 10), hora: "10:30", paciente: "José G.", especialidad: "Cardiología", medico: "Dra. Elena Suárez", estado: "Programada" },
+    ],
+    especialidades: ["Medicina General", "Pediatría", "Cardiología", "Ginecología", "Dermatología", "Nutrición"],
+    medicos: [
+      { nombre: "Dr. Carlos Rivas", especialidad: "Medicina General" },
+      { nombre: "Dra. Elena Suárez", especialidad: "Cardiología" },
+    ],
+    pipeline: [
+      { etapa: "Cotizado", total: 5, monto: 850 },
+      { etapa: "Aprobado", total: 4, monto: 1200 },
+    ],
+    consultas: [
+      { fecha: new Date().toISOString().slice(0, 10), paciente: "Camila D.", especialidad: "Pediatría", diagnostico: "Control de niño sano" },
+    ],
   };
 }
 

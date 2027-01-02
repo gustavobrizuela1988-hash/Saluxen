@@ -28,12 +28,9 @@ const GRUPOS = [
       { to: "/agenda", label: "Agenda", icon: CalendarDays, feature: "agenda" },
       { to: "/control-equipo", label: "Control de Equipo", icon: Users2 },
       { to: "/medicos", label: "Personal médico", icon: UserCog },
-      { to: "/whatsapp", label: "Bandeja WhatsApp", icon: MessageCircle },
-      { to: "/seguimiento", label: "Seguimiento y recuperación", icon: HeartPulse },
       { to: "/ordenes", label: "Órdenes y farmacia", icon: ClipboardList, feature: "ordenes" },
       { to: "/tratamientos", label: "Tratamientos", icon: Receipt, feature: "tratamientos" },
       { to: "/finanzas", label: "Ingresos y egresos", icon: Wallet, feature: "finanzas" },
-      { to: "/reportes", label: "Reportes", icon: BarChart3, feature: "reportes" },
     ],
   },
   {

@@ -63,7 +63,7 @@ export default function Layout() {
         </div>
       )}
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-x-hidden">
         {operacion && (
           <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-gold/40 bg-gold/10 px-4 py-2">
             <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
@@ -100,7 +100,7 @@ export default function Layout() {
           </button>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
+        <main className="mx-auto w-full max-w-[1400px] px-3.5 py-5 sm:px-8 lg:px-10 lg:py-10">
           {rutaPermitida(pathname, user, features) ? <Outlet /> : <p className="p-8 text-center text-[13px]">No tienes permiso para ver esta sección.</p>}
         </main>
       </div>

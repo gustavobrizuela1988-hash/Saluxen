@@ -16,8 +16,8 @@ export default function CambiarClaveDialog({ open, onOpenChange, targetUser, isS
   const guardar = async (e) => {
     e.preventDefault();
     setError("");
-    if (nueva.length < 4) {
-      setError("La nueva contraseña debe tener al menos 4 caracteres.");
+    if (nueva.length < 6) {
+      setError("La nueva contraseña debe tener al menos 6 caracteres.");
       return;
     }
     if (nueva !== confirmar) {
@@ -26,17 +26,11 @@ export default function CambiarClaveDialog({ open, onOpenChange, targetUser, isS
     }
     setBusy(true);
     try {
-      if (isSelf) {
-        const me = await base44.auth.me();
-        if (me?.password && actual !== me.password) {
-          setError("La contraseña actual no es correcta.");
-          setBusy(false);
-          return;
-        }
-        await base44.auth.updateMe({ password: nueva });
-      } else if (targetUser?.id) {
-        await base44.entities.User.update(targetUser.id, { password: nueva });
-      }
+      await base44.auth.changePassword({
+        currentPassword: isSelf ? actual : "",
+        newPassword: nueva,
+        targetUserId: isSelf ? undefined : targetUser?.id,
+      });
       toast.success("Contraseña actualizada correctamente.");
       setActual("");
       setNueva("");

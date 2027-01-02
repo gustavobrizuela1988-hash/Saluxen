@@ -34,7 +34,10 @@ export async function crearUsuarioCentro({ data }) {
     throw Object.assign(new Error("Solo el propietario puede crear usuarios."), { status: 403 });
   }
   const email = data.email.trim().toLowerCase();
-  const password = String(data.password || "Medic2026!").trim() || "Medic2026!";
+  const password = String(data.password || "").trim();
+  if (password.length < 6) {
+    throw new Error("La contraseña inicial debe tener al menos 6 caracteres.");
+  }
   const page = await base44.entities.User.list({ limit: 500 });
   const lista = page?.items || page || [];
   let creado = lista.find((u) => String(u.email || "").toLowerCase() === email);
@@ -95,9 +98,11 @@ export async function actualizarUsuarioCentro({ data }) {
   }
 
   const cambios = {};
+  if (data.email !== undefined) cambios.email = String(data.email).trim().toLowerCase();
   if (data.nombre !== undefined) cambios.full_name = data.nombre;
   if (data.cargo !== undefined) cambios.cargo = data.cargo;
   if (data.mpps !== undefined) cambios.mpps = data.mpps;
+  if (data.activo !== undefined) cambios.activo = Boolean(data.activo);
   if (Array.isArray(data.permisos)) cambios.permisos = data.permisos;
   if (esPropietario && data.centroId !== undefined) cambios.centro_id = data.centroId;
   if (!Object.keys(cambios).length) return { ok: true };
@@ -141,7 +146,10 @@ export async function invitarUsuarioCentro({ data }) {
   }
 
   const email = data.email.trim().toLowerCase();
-  const password = String(data.password || "Medic2026!").trim() || "Medic2026!";
+  const password = String(data.password || "").trim();
+  if (password.length < 6) {
+    throw new Error("La contraseña inicial debe tener al menos 6 caracteres.");
+  }
   const page = await base44.entities.User.list({ limit: 500 });
   const lista = page?.items || page || [];
   const existente = lista.find((u) => String(u.email || "").toLowerCase() === email);

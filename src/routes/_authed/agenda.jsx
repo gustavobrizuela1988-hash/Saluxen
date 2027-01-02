@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { centroIdActual, filtroCentro } from "@/lib/centroActual";
-import { googleCalendarUrl, procesarRecordatoriosAutomaticos } from "@/lib/recordatoriosAuto";
+import { googleCalendarUrl } from "@/lib/recordatoriosAuto";
 import { crearRecursoPorDefectoSiVacio } from "@/lib/seguridadClinica";
 import { finalizarCitaConDescuento } from "@/lib/citas";
 import { QrLocal } from "@/components/ui/qr-local";
@@ -71,11 +71,7 @@ function Agenda() {
     });
   }, []);
 
-  useEffect(() => {
-    if (citasWeb.length > 0 && config) {
-      procesarRecordatoriosAutomaticos(citasWeb, config, medicos);
-    }
-  }, [citasWeb.length, config]);
+  // Recordatorios automáticos ocultos en MVP
 
   const moverDia = (delta) => {
     const d = new Date(fecha);

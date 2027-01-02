@@ -123,17 +123,20 @@ function SaasBandeja() {
         orden: 1,
       });
       if (activo.email) {
+        const tempPwd = `Saluxen#${Math.random().toString(36).slice(-8)}`;
         await base44.entities.User.create({
           email: activo.email.toLowerCase(),
-          password: "Medic2026!",
+          password: tempPwd,
           full_name: activo.nombre,
           role: "user",
           cargo: "Administrador",
           centro_id: centro.id,
         });
+        toast.success(`¡${centro.nombre} creada como Clínica Activa! Clave temporal: ${tempPwd}`);
+      } else {
+        toast.success(`¡${centro.nombre} creada como Clínica Activa!`);
       }
       await actualizarCampo({ etapa: "Cerrado/Pago", convertido_centro_id: centro.id });
-      toast.success(`¡${centro.nombre} creada como Clínica Activa! Clave inicial: Medic2026!`);
     } finally {
       setConvirtiendo(false);
     }

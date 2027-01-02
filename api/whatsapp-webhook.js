@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 let pool;
 function getPool() {
@@ -8,13 +9,30 @@ function getPool() {
   return pool;
 }
 
+function verifyMetaSignature(req) {
+  const secret = process.env.META_APP_SECRET;
+  if (!secret) return false;
+  const sigHeader = req.headers?.["x-hub-signature-256"] || "";
+  if (!sigHeader.startsWith("sha256=")) return false;
+  const raw = typeof req.rawBody === "string"
+    ? req.rawBody
+    : typeof req.body === "string"
+      ? req.body
+      : JSON.stringify(req.body || {});
+  const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
+  const a = Buffer.from(sigHeader);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export default async function handler(req, res) {
   // Verificación de Webhook de Meta WhatsApp Cloud API
   if (req.method === "GET") {
     const mode = req.query?.["hub.mode"];
     const token = req.query?.["hub.verify_token"];
     const challenge = req.query?.["hub.challenge"];
-    const esperado = process.env.META_WA_VERIFY_TOKEN || "saluxen_webhook_2026";
+    const esperado = process.env.META_WA_VERIFY_TOKEN;
+    if (!esperado) return res.status(503).json({ error: "Verify token not configured" });
     if (mode === "subscribe" && token === esperado) {
       return res.status(200).send(String(challenge || ""));
     }
@@ -25,16 +43,30 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  if (!verifyMetaSignature(req)) {
+    return res.status(403).json({ error: "Invalid signature" });
+  }
+
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
     const entries = body?.entry || [];
     const p = getPool();
     if (!p) return res.status(200).json({ ok: true, stored: 0 });
 
+    const cfgRes = await p.query(`SELECT data FROM medicapp_records WHERE entity = 'Configuracion'`);
+    const configs = cfgRes.rows.map((r) => r.data);
+
     let stored = 0;
     for (const entry of entries) {
       for (const change of entry?.changes || []) {
         const val = change?.value || {};
+        const phoneNumberId = val?.metadata?.phone_number_id || "";
+        const cfgMatch = phoneNumberId
+          ? configs.find((c) => c.wa_phone_number_id === phoneNumberId)
+          : null;
+        if (!cfgMatch?.centro_id) continue;
+        const centroId = cfgMatch.centro_id;
+
         const contacts = val?.contacts || [];
         for (const msg of val?.messages || []) {
           const from = String(msg?.from || "").replace(/[^\d]/g, "");
@@ -50,9 +82,9 @@ export default async function handler(req, res) {
             hora,
           };
 
-          // Buscar si existe un ChatClinica con ese teléfono
           const { rows } = await p.query(
-            `SELECT id, data FROM medicapp_records WHERE entity = 'ChatClinica'`
+            `SELECT id, data FROM medicapp_records WHERE entity = 'ChatClinica' AND data->>'centro_id' = $1`,
+            [centroId]
           );
           const match = rows.find((r) => String(r.data?.telefono || "").replace(/[^\d]/g, "").endsWith(from.slice(-9)));
           if (match) {
@@ -68,9 +100,6 @@ export default async function handler(req, res) {
             );
             stored++;
           } else {
-            // Crear nuevo chat en el primer centro activo
-            const cRes = await p.query(`SELECT id FROM medicapp_records WHERE entity = 'Centro' LIMIT 1`);
-            const centroId = cRes.rows[0]?.id || "centro-demo-1";
             const newId = `chat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
             const nuevoChat = {
               id: newId,
@@ -101,7 +130,7 @@ export default async function handler(req, res) {
     }
 
     return res.status(200).json({ ok: true, stored });
-  } catch (err) {
-    return res.status(200).json({ ok: false, error: err?.message });
+  } catch {
+    return res.status(500).json({ ok: false });
   }
 }

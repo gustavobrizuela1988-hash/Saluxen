@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, KeyRound, Pencil, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Check, KeyRound, Pencil, Power, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { eliminarUsuarioPorId } from "@/lib/eliminacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
@@ -17,7 +17,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [usuarios, setUsuarios] = useState([]);
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
-  const [clave, setClave] = useState("Medic2026!");
+  const [clave, setClave] = useState("");
   const [cargo, setCargo] = useState("Administrador");
   const [especialidad, setEspecialidad] = useState("");
   const [permisos, setPermisos] = useState(() => permisosPorCargo("Administrador", centro?.modulo));
@@ -28,6 +28,8 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [claveTarget, setClaveTarget] = useState(null);
   const [editPermisosUser, setEditPermisosUser] = useState(null);
   const [editPermisosList, setEditPermisosList] = useState([]);
+  const [editDatosUser, setEditDatosUser] = useState(null);
+  const [editDatosForm, setEditDatosForm] = useState({ email: "", cargo: "Recepción", full_name: "" });
   const asignar = asignarCentroAUsuario;
   const crear = crearUsuarioCentro;
 
@@ -69,13 +71,17 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setMensaje("Escriba el correo del usuario.");
       return;
     }
+    if (clave.trim().length < 6) {
+      setMensaje("La contraseña inicial debe tener al menos 6 caracteres.");
+      return;
+    }
     setOcupado(true);
     setMensaje("");
     try {
       const res = await crear({
         data: {
           email,
-          password: clave.trim() || "Medic2026!",
+          password: clave.trim(),
           nombre: nombre.trim() || undefined,
           cargo,
           especialidad,
@@ -88,9 +94,9 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setNombre("");
       setCorreo("");
       setMpps("");
-      setClave("Medic2026!");
+      setClave("");
       await cargar();
-      setMensaje(`Usuario creado. Acceso: ${res.email} / Clave: ${res.password}`);
+      setMensaje(`Usuario creado: ${res.email}`);
     } catch (err) {
       setMensaje(err?.message || "No se pudo crear el usuario.");
     } finally {
@@ -141,6 +147,58 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setMensaje("Usuario eliminado.");
     } catch (err) {
       setMensaje(err?.message || "No se pudo eliminar el usuario.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const abrirEditarDatos = (u) => {
+    setEditDatosUser(u);
+    setEditDatosForm({
+      email: u.email || "",
+      cargo: u.cargo || "Recepción",
+      full_name: u.full_name || "",
+    });
+  };
+
+  const guardarDatosUsuario = async () => {
+    if (!editDatosUser) return;
+    if (!editDatosForm.email.trim()) {
+      setMensaje("El correo no puede quedar vacío.");
+      return;
+    }
+    setOcupado(true);
+    try {
+      await actualizarUsuarioCentro({
+        data: {
+          userId: editDatosUser.id,
+          email: editDatosForm.email.trim().toLowerCase(),
+          cargo: editDatosForm.cargo,
+          nombre: editDatosForm.full_name.trim(),
+          centroId: centro?.id,
+        },
+      });
+      setEditDatosUser(null);
+      await cargar();
+      setMensaje("Datos del usuario actualizados.");
+    } catch (err) {
+      setMensaje(err?.message || "No se pudieron actualizar los datos.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const toggleActivoUsuario = async (u) => {
+    setOcupado(true);
+    try {
+      const siguiente = u.activo === false;
+      await actualizarUsuarioCentro({
+        data: { userId: u.id, activo: siguiente, centroId: centro?.id },
+      });
+      await cargar();
+      setMensaje(siguiente ? "Usuario activado." : "Usuario suspendido.");
+    } catch (err) {
+      setMensaje(err?.message || "No se pudo cambiar el estado.");
     } finally {
       setOcupado(false);
     }
@@ -197,7 +255,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                 <PasswordInput
                   value={clave}
                   onChange={(e) => setClave(e.target.value)}
-                  placeholder="Medic2026!"
+                  placeholder="Mínimo 6 caracteres"
                 />
               </Field>
               <Field label="Cargo">
@@ -259,6 +317,14 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                         <span className="block truncate text-[11px] text-muted-foreground">{u.email}</span>
                       </span>
                       <div className="flex shrink-0 flex-wrap items-center gap-1">
+                        {u.role !== "admin" && (
+                          <button
+                            onClick={() => abrirEditarDatos(u)}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Editar
+                          </button>
+                        )}
                         <button
                           onClick={() => abrirEditarPermisos(u)}
                           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
@@ -271,6 +337,17 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                         >
                           <KeyRound className="h-3.5 w-3.5" /> Contraseña
                         </button>
+                        {u.role !== "admin" && (
+                          <button
+                            onClick={() => toggleActivoUsuario(u)}
+                            disabled={ocupado}
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold hover:bg-secondary ${
+                              u.activo === false ? "text-emerald-700" : "text-amber-700"
+                            }`}
+                          >
+                            <Power className="h-3.5 w-3.5" /> {u.activo === false ? "Activar" : "Suspender"}
+                          </button>
+                        )}
                         <button
                           onClick={() => quitar(u.id)}
                           disabled={ocupado}
@@ -293,6 +370,11 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                       <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]">
                         {u.role === "admin" ? "Propietario CRM" : u.cargo || "Sin cargo"}
                       </span>
+                      {u.activo === false && (
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
+                          Suspendido
+                        </span>
+                      )}
                       {u.mpps && (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
                           {u.mpps}
@@ -306,6 +388,38 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                             : "Permisos por defecto del cargo"}
                       </span>
                     </p>
+                    {editDatosUser?.id === u.id && (
+                      <div className="mt-2.5 rounded-lg border border-primary/25 bg-primary/5 p-2.5 space-y-2">
+                        <p className="field-label">Editar correo y cargo</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <TextInput
+                            value={editDatosForm.full_name}
+                            onChange={(e) => setEditDatosForm((f) => ({ ...f, full_name: e.target.value }))}
+                            placeholder="Nombre"
+                          />
+                          <TextInput
+                            type="email"
+                            value={editDatosForm.email}
+                            onChange={(e) => setEditDatosForm((f) => ({ ...f, email: e.target.value }))}
+                            placeholder="Correo"
+                          />
+                          <Select
+                            value={editDatosForm.cargo}
+                            onChange={(e) => setEditDatosForm((f) => ({ ...f, cargo: e.target.value }))}
+                          >
+                            {CARGOS.map((c) => <option key={c}>{c}</option>)}
+                          </Select>
+                        </div>
+                        <div className="flex justify-end gap-1.5">
+                          <Button type="button" variant="outline" onClick={() => setEditDatosUser(null)} className="h-7 px-2.5 text-[11px]">
+                            Cancelar
+                          </Button>
+                          <Button type="button" onClick={guardarDatosUsuario} disabled={ocupado} className="h-7 px-2.5 text-[11px]">
+                            Guardar datos
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                     {editPermisosUser?.id === u.id && (
                       <div className="mt-2.5 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
                         <p className="field-label mb-1.5">Editar permisos de {u.full_name || u.email}</p>

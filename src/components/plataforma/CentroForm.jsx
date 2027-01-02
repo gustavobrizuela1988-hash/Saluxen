@@ -52,7 +52,7 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
       ? Object.fromEntries(Object.entries(centro).map(([k, v]) => [k, v ?? ""]))
       : null;
     if (!centro) {
-      setForm({ ...VACIO, admin_password: "Medic2026!", fecha_alta: toISODate(new Date()) });
+      setForm({ ...VACIO, admin_password: "", fecha_alta: toISODate(new Date()) });
       return;
     }
     setForm({
@@ -112,9 +112,12 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
             ...(adminPass ? { password: adminPass } : {}),
           });
         } else {
+          if (adminPass.length < 6) {
+            throw new Error("Defina una contraseña inicial de al menos 6 caracteres para el administrador.");
+          }
           await base44.entities.User.create({
             email: adminEmail,
-            password: adminPass || "Medic2026!",
+            password: adminPass,
             full_name: form.contacto_nombre?.trim() || adminEmail.split("@")[0],
             role: "user",
             cargo: "Administrador",
@@ -180,7 +183,7 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
             <PasswordInput
               value={form.admin_password}
               onChange={set("admin_password")}
-              placeholder={centro?.id ? "Dejar vacío para mantener la actual" : "Medic2026!"}
+              placeholder={centro?.id ? "Dejar vacío para mantener la actual" : "Mínimo 6 caracteres"}
             />
           </Field>
           <Field label="Mensualidad (USD)">
