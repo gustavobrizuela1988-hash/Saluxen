@@ -205,7 +205,11 @@ function cleanInput(entity, input, user) {
   }
   if (user.role !== "admin") {
     delete out.centro_id;
-    if (entity === "Centro") for (const k of PROTECTED_CENTRO) delete out[k];
+    if (entity === "Centro") {
+      for (const k of PROTECTED_CENTRO) delete out[k];
+      const puedeEditar = user.cargo === "Administrador" || (user.permisos || []).includes("ajustes");
+      if (!puedeEditar) for (const k of Object.keys(out)) if (k !== "precios_procedimientos") delete out[k];
+    }
   }
   return out;
 }
@@ -514,7 +518,9 @@ export default async function handler(req, res) {
 
     // Resto de entidades: verificar permiso de módulo/cargo
     if (!hasFeaturePermission(sessionUser, entity, action)) {
-      return res.status(403).json({ error: "No tienes permiso para realizar esta acción." });
+      return res.status(403).json({
+        error: `No tienes permiso para realizar esta acción (${action} ${entity}, sesión: ${sessionUser.email || sessionUser.id}, cargo: ${sessionUser.cargo || "sin cargo"}).`,
+      });
     }
 
     const forceCentro = sessionUser.role !== "admin";
