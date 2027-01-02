@@ -165,13 +165,13 @@ export default function Sidebar({ onNavigate }) {
         <div className="min-w-0 flex-1">
           <p
             title={tituloActivo}
-            className={`font-heading font-extrabold tracking-tight leading-tight bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(13,148,136,0.12)] ${
+            className={`font-heading font-extrabold tracking-tight leading-tight text-foreground ${
               String(tituloActivo || "").length > 14 ? "text-[18px] line-clamp-2" : "text-[26px] truncate"
             }`}
           >
             {tituloActivo}
           </p>
-          <span className="mt-1.5 inline-flex items-center rounded-full border border-teal-500/25 bg-teal-500/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-teal-700">
+          <span className="mt-1.5 inline-flex items-center rounded-full border border-primary/40 bg-primary/15 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-foreground">
             {esConsolaSaas ? "Panel del propietario" : centro?.tipo || "CRM clínico"}
           </span>
         </div>
@@ -224,7 +224,7 @@ export default function Sidebar({ onNavigate }) {
                         "group flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-200",
                         active
                           ? esConsolaSaas
-                            ? "border-l-2 border-amber-500 bg-amber-500/12 font-semibold text-amber-900 dark:text-amber-200"
+                            ? "bg-primary font-semibold text-primary-foreground"
                             : "bg-primary text-primary-foreground shadow-[0_10px_24px_-16px_rgba(15,42,45,0.9)]"
                           : "text-foreground/70 hover:bg-secondary hover:text-foreground"
                       )}
@@ -234,7 +234,7 @@ export default function Sidebar({ onNavigate }) {
                           "h-[16px] w-[16px] transition-colors",
                           active
                             ? esConsolaSaas
-                              ? "text-amber-600"
+                              ? "text-primary-foreground"
                               : "text-[hsl(var(--gold))]"
                             : "text-muted-foreground group-hover:text-primary"
                         )}
