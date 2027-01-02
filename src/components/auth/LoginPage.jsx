@@ -79,11 +79,8 @@ export function LoginPage() {
           Iniciar sesión
         </SubmitButton>
       </form>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        ¿No tienes cuenta?{" "}
-        <AuthLink to="/register" returnTo={returnTo}>
-          Crear cuenta
-        </AuthLink>
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        Acceso exclusivo para personal autorizado. Solicite su cuenta al administrador de su centro.
       </p>
     </AuthLayout>
   );

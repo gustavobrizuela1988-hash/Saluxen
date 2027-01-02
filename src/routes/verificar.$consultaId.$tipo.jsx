@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer, ShieldCheck } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { callPublic } from "@/api/publicClient";
 import DocLayout from "@/components/documentos/DocLayout";
 import CuerpoDocumento from "@/components/documentos/CuerpoDocumento";
 import { camposEspecialidad } from "@/lib/camposConsulta";
@@ -53,46 +53,12 @@ function VerificarDocumento() {
           });
           return;
         }
-        let c = await base44.entities.Consulta.get(consultaId);
-        if (!c) {
-          const byCode = await base44.entities.Consulta.filter({ id_consulta: consultaId }, { limit: 1 });
-          c = (byCode?.items || [])[0] || null;
-        }
-        if (!c) {
-          const ord = await base44.entities.Orden.get(consultaId);
-          if (ord?.consulta_id) c = await base44.entities.Consulta.get(ord.consulta_id);
-          if (!c && ord) {
-            c = {
-              id: ord.id,
-              id_consulta: ord.id_consulta || ord.id,
-              fecha_consulta: ord.fecha_consulta,
-              paciente_nombre: ord.paciente_nombre,
-              paciente_cedula: ord.paciente_cedula,
-              paciente_alergias: ord.paciente_alergias,
-              medico_nombre: ord.medico_nombre,
-              especialidad: ord.especialidad,
-              diagnostico_cie10: ord.diagnostico_cie10,
-              diagnostico_descripcion: ord.diagnostico_descripcion,
-              plan_terapeutico: ord.plan_terapeutico,
-              indicaciones: ord.indicaciones,
-              examenes_solicitados: ord.examenes_solicitados,
-              dias_reposo: ord.dias_reposo,
-              centro_id: ord.centro_id,
-            };
-          }
-        }
-        setConsulta(c);
-        // Solo la marca del centro que emitió el documento, nunca la de otro cliente.
-        if (c?.centro_id) {
-          const [cfgPage, ce] = await Promise.all([
-            base44.entities.Configuracion.filter({ centro_id: c.centro_id }, { limit: 20 }),
-            base44.entities.Centro.get(c.centro_id).catch(() => null),
-          ]);
-          const lista = cfgPage?.items || [];
-          const cfg = lista.find((x) => x.logo_url || x.logo_recibo_url) || lista[0] || null;
-          setCentro(ce);
-          setConfig(cfg || ce?.logo_url ? { ...cfg, logo_url: cfg?.logo_url || ce?.logo_url } : null);
-        }
+        const res = await callPublic({ action: "verificar_doc", consultaId });
+        setConsulta(res.consulta || null);
+        setConfig(res.config || null);
+        setCentro(res.centro || null);
+      } catch {
+        setConsulta(null);
       } finally {
         setCargando(false);
       }

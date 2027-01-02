@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck2, CheckCircle2, Clock, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { callPublic } from "@/api/publicClient";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
-import { esCentroSpa, porCentro } from "@/lib/areas";
+import { porCentro } from "@/lib/areas";
 import { toISODate } from "@/lib/clinica";
 import { fechasDisponiblesMedico, formatearHora12, horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
 
@@ -37,20 +37,14 @@ function AgendarPublico() {
   useEffect(() => {
     (async () => {
       try {
-        let c = await base44.entities.Centro.get(centroId);
-        const targetId = c?.id || centroId;
-        const [esps, meds, cits] = await Promise.all([
-          base44.entities.Especialidad.filter({ centro_id: targetId }, { sort: "orden", limit: 50 }),
-          base44.entities.Medico.filter({ centro_id: targetId }, { sort: "nombre_completo", limit: 100 }),
-          base44.entities.Cita.filter({ centro_id: targetId, fecha_cita: { $gte: toISODate(new Date()) } }, { limit: 200 }),
-        ]);
+        const res = await callPublic({ action: "agendar_info", centroId });
+        const c = res?.centro || null;
         setCentro(c);
-        // El enlace muestra solo lo que corresponde al tipo de centro.
-        let listMed = porCentro(meds?.items || [], c, "especialidad_principal");
-        let listEsp = porCentro(esps?.items || [], c, "nombre");
+        const listMed = porCentro(res?.medicos || [], c, "especialidad_principal");
+        const listEsp = porCentro(res?.especialidades || [], c, "nombre");
         setEspecialidades(listEsp);
         setMedicos(listMed);
-        setCitasExistentes(cits?.items || []);
+        setCitasExistentes(res?.horarios_ocupados || []);
         const espInicial = listEsp[0]?.nombre || listMed[0]?.especialidad_principal || "";
         const medInicial = listMed.find((m) => medicoTieneEspecialidad(m, espInicial)) || listMed[0];
         setForm((f) => ({
@@ -58,6 +52,8 @@ function AgendarPublico() {
           especialidad: espInicial,
           medico_id: medInicial?.id || "",
         }));
+      } catch {
+        setCentro(null);
       } finally {
         setCargando(false);
       }
@@ -118,38 +114,22 @@ function AgendarPublico() {
     const targetCentroId = centro?.id || centroId;
     setEnviando(true);
     try {
-      const pacPage = await base44.entities.Paciente.filter(
-        { centro_id: targetCentroId, cedula: form.cedula.trim() },
-        { limit: 1 }
-      );
-      let paciente = (pacPage?.items || [])[0];
-      if (!paciente) {
-        paciente = await base44.entities.Paciente.create({
-          centro_id: targetCentroId,
-          nombre_completo: form.nombre_completo.trim(),
-          cedula: form.cedula.trim(),
-          telefono: form.telefono.trim(),
-          correo: form.correo.trim(),
-          activo: true,
-        });
-      }
-      const cita = await base44.entities.Cita.create({
-        centro_id: targetCentroId,
-        paciente_id: paciente.id,
-        paciente_nombre: paciente.nombre_completo,
-        paciente_telefono: form.telefono.trim(),
-        paciente_correo: form.correo.trim(),
-        medico_id: medicoSeleccionado?.id || "",
-        medico_nombre: medicoSeleccionado?.nombre_completo || "Por asignar",
+      const res = await callPublic({
+        action: "agendar_crear",
+        centroId: targetCentroId,
         especialidad: form.especialidad || medicoSeleccionado?.especialidad_principal || "Medicina General",
+        medico_id: medicoSeleccionado?.id || "",
         fecha_cita: form.fecha_cita,
         hora_cita: form.hora_cita,
-        tipo_atencion: esCentroSpa(centro) ? "Procedimiento" : "Consulta",
-        estado_cita: "Programada",
-        origen_web: true,
-        notas: form.motivo.trim() || "Agendada desde enlace web 24/7",
+        nombre_completo: form.nombre_completo.trim(),
+        cedula: form.cedula.trim(),
+        telefono: form.telefono.trim(),
+        correo: form.correo.trim(),
+        motivo: form.motivo.trim(),
       });
-      setConfirmado(cita);
+      setConfirmado(res.cita);
+    } catch (err) {
+      toast.error(err?.message || "No se pudo agendar la cita.");
     } finally {
       setEnviando(false);
     }

@@ -257,17 +257,10 @@ function Finanzas() {
         {[
           { id: "movimientos", label: "Ingresos y egresos (USD/Bs)", icon: Wallet },
           {
-            id: "inventario",
-            label: "Inventario, vacunas y descartables",
-            icon: Package,
-          },
-          {
             id: "tarifario",
             label: "Precios y tratamientos editables",
             icon: Tag,
           },
-          { id: "paquetes", label: "Paquetes, Membresías y Gift Cards", icon: Wallet },
-          { id: "seguros", label: "Seguros HCM y Comisiones", icon: ShieldCheck },
         ].filter((t) => !limitado || t.id === "movimientos").map((t) => (
           <button
             key={t.id}
@@ -405,10 +398,7 @@ function Finanzas() {
         </>
       )}
 
-      {tab === "inventario" && <InventarioTab onMovimientoCreado={cargar} />}
       {tab === "tarifario" && <TarifarioTab esNutricion={ctx.esNutricion} />}
-      {tab === "paquetes" && <PaquetesMembresiasTab tasaDia={Number(tasaDia) || 52} />}
-      {tab === "seguros" && <SegurosComisionesTab movimientos={movimientos} tasaDia={Number(tasaDia) || 52} />}
 
       {nuevo && <MovimientoForm onOpenChange={setNuevo} onSaved={cargar} usuario={user} tasaDia={Number(tasaDia) || 52} />}
       {detalle && <DetalleMovimiento movimiento={detalle} open={!!detalle} onClose={() => setDetalle(null)} />}

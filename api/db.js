@@ -1,5 +1,21 @@
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
+import {
+  ALLOWED_ENTITIES,
+  checkLoginRateLimit,
+  clearLoginFailures,
+  clearSessionCookie,
+  getSessionFromRequest,
+  hashPassword,
+  hasFeaturePermission,
+  isBcryptHash,
+  recordLoginFailure,
+  rowVisibleForUser,
+  sanitizeUser,
+  setSessionCookie,
+  signSessionToken,
+  verifyPassword,
+} from "./_auth.js";
 
 function getDbUrl() {
   return (
@@ -66,7 +82,7 @@ function sortRows(rows, sortField) {
   });
 }
 
-async function ensureSchemaAndSeed(p) {
+async function ensureSchemaAndOwner(p) {
   if (initialized) return;
   await p.query(`
     CREATE TABLE IF NOT EXISTS medicapp_records (
@@ -80,127 +96,41 @@ async function ensureSchemaAndSeed(p) {
     CREATE INDEX IF NOT EXISTS idx_medicapp_records_entity ON medicapp_records (entity);
   `);
 
-  const { rows } = await p.query(
-    `SELECT COUNT(*)::int AS cnt FROM medicapp_records WHERE entity = 'User'`
-  );
-  if ((rows[0]?.cnt ?? 0) === 0) {
-    const now = new Date().toISOString();
-    const seed = [
-      [
-        "Centro",
-        "centro-demo-1",
-        {
-          id: "centro-demo-1",
-          nombre: "Clínica Demo Salud Integral",
-          tipo: "Clínica",
-          modulo: "clinica",
-          estado: "Activo",
-          especialidades: ["Medicina General", "Pediatría", "Cardiología"],
-          todas_especialidades: false,
-          rif: "J-40123456-7",
-          ciudad: "Caracas",
-          direccion: "Av. Principal de Las Mercedes, Edif. Salud Piso 3",
-          telefono: "0414-5550199",
-          correo: "contacto@clinicademo.com",
-          contacto_nombre: "Dra. Valeria Mendoza",
-          admin_email: "clinica@demo.com",
-          fecha_alta: now.slice(0, 10),
-          mensualidad: 59,
-          demo_codigo: "clinica-demo",
-          demo_activo: true,
-          created_date: now,
-        },
-      ],
-      [
-        "User",
-        "local-admin",
-        {
-          id: "local-admin",
-          email: "admin@saluxen.com",
-          password: "admin123",
-          full_name: "Propietario Saluxen",
-          role: "admin",
-          cargo: "Administrador",
-          centro_id: "",
-          created_date: now,
-        },
-      ],
-      [
-        "User",
-        "demo-clinica-admin",
-        {
-          id: "demo-clinica-admin",
-          email: "clinica@demo.com",
-          password: "demo123",
-          full_name: "Dra. Valeria Mendoza",
-          role: "user",
-          cargo: "Administrador",
-          centro_id: "centro-demo-1",
-          created_date: now,
-        },
-      ],
-      [
-        "User",
-        "demo-clinica-doc",
-        {
-          id: "demo-clinica-doc",
-          email: "doctor@demo.com",
-          password: "demo123",
-          full_name: "Dr. Carlos Rivas",
-          role: "user",
-          cargo: "Médico",
-          mpps: "MPPS 90421",
-          centro_id: "centro-demo-1",
-          created_date: now,
-        },
-      ],
-      [
-        "User",
-        "demo-clinica-rec",
-        {
-          id: "demo-clinica-rec",
-          email: "recepcion@demo.com",
-          password: "demo123",
-          full_name: "Laura Gómez",
-          role: "user",
-          cargo: "Recepción",
-          centro_id: "centro-demo-1",
-          created_date: now,
-        },
-      ],
-      [
-        "Medico",
-        "med-demo-1",
-        {
-          id: "med-demo-1",
-          centro_id: "centro-demo-1",
-          nombre_completo: "Dr. Carlos Rivas",
-          especialidad_principal: "Medicina General",
-          colegiatura_mpps: "MPPS 90421",
-          activo: true,
-          created_date: now,
-        },
-      ],
-      [
-        "Paciente",
-        "pac-demo-1",
-        {
-          id: "pac-demo-1",
-          centro_id: "centro-demo-1",
-          codigo: "PAC-001",
-          nombre_completo: "María Fernanda Rojas",
-          cedula: "V-18456321",
-          fecha_nacimiento: "1988-04-12",
-          sexo: "Femenino",
-          telefono: "0414-1234567",
-          correo: "maria.rojas@ejemplo.com",
-          alergias_criticas: "Penicilina",
-          activo: true,
-          created_date: now,
-        },
-      ],
-    ];
+  // Crear primer propietario únicamente si se configuran OWNER_EMAIL y OWNER_PASSWORD y no hay admin
+  const ownerEmail = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  const ownerPassword = String(process.env.OWNER_PASSWORD || "");
+  if (ownerEmail && ownerPassword) {
+    const { rows } = await p.query(
+      `SELECT id FROM medicapp_records WHERE entity = 'User' AND data->>'role' = 'admin' LIMIT 1`
+    );
+    if (rows.length === 0) {
+      const now = new Date().toISOString();
+      const ownerId = "local-admin";
+      const owner = {
+        id: ownerId,
+        email: ownerEmail,
+        password_hash: hashPassword(ownerPassword),
+        full_name: "Propietario Saluxen",
+        role: "admin",
+        cargo: "Administrador",
+        centro_id: "",
+        activo: true,
+        created_date: now,
+        updated_date: now,
+      };
+      await p.query(
+        `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
+         VALUES ('User', $1, $2::jsonb, NOW(), NOW())
+         ON CONFLICT (entity, id) DO NOTHING`,
+        [ownerId, JSON.stringify(owner)]
+      );
+    }
+  }
 
+  // Sembrar CIE-10 si la tabla está vacía
+  const cieCheck = await p.query(`SELECT COUNT(*)::int AS cnt FROM medicapp_records WHERE entity = 'Cie10'`);
+  if ((cieCheck.rows[0]?.cnt ?? 0) === 0) {
+    const now = new Date().toISOString();
     const cie10 = [
       ["J00", "Rinofaringitis aguda (resfriado común)"],
       ["J06.9", "Infección aguda de las vías respiratorias superiores"],
@@ -215,37 +145,17 @@ async function ensureSchemaAndSeed(p) {
       ["Z00.0", "Examen médico general"],
       ["Z34.9", "Supervisión de embarazo normal, no especificado"],
     ];
-    cie10.forEach(([codigo, descripcion], i) => {
-      seed.push([
-        "Cie10",
-        `cie10_${i + 1}`,
-        { id: `cie10_${i + 1}`, codigo, descripcion, created_date: now },
-      ]);
-    });
-
-    const esps = ["Medicina General", "Pediatría", "Ginecología", "Cardiología", "Dermatología", "Odontología"];
-    esps.forEach((nombre, i) => {
-      seed.push([
-        "Especialidad",
-        `esp_${i + 1}`,
-        { id: `esp_${i + 1}`, centro_id: "centro-demo-1", nombre, activa: true, orden: i + 1, created_date: now },
-      ]);
-    });
-
-    for (const [entity, id, data] of seed) {
+    for (let i = 0; i < cie10.length; i++) {
+      const [codigo, descripcion] = cie10[i];
       await p.query(
         `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
-         VALUES ($1, $2, $3::jsonb, NOW(), NOW())
+         VALUES ('Cie10', $1, $2::jsonb, NOW(), NOW())
          ON CONFLICT (entity, id) DO NOTHING`,
-        [entity, id, JSON.stringify(data)]
+        [`cie10_${i + 1}`, JSON.stringify({ id: `cie10_${i + 1}`, codigo, descripcion, created_date: now })]
       );
     }
   }
-  await p.query(
-    `UPDATE medicapp_records
-     SET data = jsonb_set(jsonb_set(data, '{email}', '"admin@saluxen.com"'::jsonb), '{full_name}', '"Propietario Saluxen"'::jsonb), updated_date = NOW()
-     WHERE entity = 'User' AND id = 'local-admin' AND (data->>'email' = 'admin@medicapp.local' OR data->>'full_name' ILIKE '%medicapp%')`
-  );
+
   initialized = true;
 }
 
@@ -255,6 +165,25 @@ async function readAll(p, entity) {
     [entity]
   );
   return rows.map((r) => r.data);
+}
+
+async function readById(p, entity, id) {
+  const { rows } = await p.query(
+    `SELECT data FROM medicapp_records WHERE entity = $1 AND id = $2 LIMIT 1`,
+    [entity, String(id)]
+  );
+  return rows[0]?.data ?? null;
+}
+
+function getClientIp(req) {
+  const fwd = req.headers?.["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.length > 0) return fwd.split(",")[0].trim();
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function sanitizeOut(entity, item) {
+  if (entity === "User") return sanitizeUser(item);
+  return item;
 }
 
 export default async function handler(req, res) {
@@ -275,97 +204,344 @@ export default async function handler(req, res) {
 
   const p = getPool();
   if (!p) {
-    return res.status(503).json({ ok: false, configured: false, error: "DATABASE_URL not configured" });
+    return res.status(503).json({ ok: false, configured: false, error: "Base de datos no configurada." });
   }
 
   try {
-    await ensureSchemaAndSeed(p);
+    await ensureSchemaAndOwner(p);
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-    const { action, entity, id, query, sort, limit, data, patch, items, groupBy, sum, identifier, password, full_name } = body;
+    const {
+      action,
+      entity,
+      id,
+      query,
+      sort,
+      limit,
+      data,
+      patch,
+      items,
+      groupBy,
+      sum,
+      identifier,
+      password,
+      currentPassword,
+      newPassword,
+      targetUserId,
+    } = body;
 
     if (action === "ping") {
       return res.status(200).json({ ok: true, configured: true });
     }
 
+    if (action === "logout") {
+      clearSessionCookie(res, req);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "register") {
+      return res.status(403).json({ error: "Registro público deshabilitado. Solicita acceso al administrador." });
+    }
+
     if (action === "login") {
       const clean = String(identifier || "").trim().toLowerCase();
+      const pwd = String(password || "");
       if (!clean) return res.status(400).json({ error: "Ingrese su correo o usuario." });
+      if (!pwd) return res.status(400).json({ error: "Ingrese su contraseña." });
+
+      const rateKey = `${getClientIp(req)}:${clean}`;
+      const rl = checkLoginRateLimit(rateKey);
+      if (!rl.allowed) {
+        return res.status(429).json({
+          error: `Demasiados intentos fallidos. Intenta de nuevo en ${Math.ceil(rl.retryAfterSec / 60)} minutos.`,
+        });
+      }
+
       const users = await readAll(p, "User");
       const user = users.find(
         (u) =>
           String(u.email || "").toLowerCase() === clean ||
           String(u.username || "").toLowerCase() === clean
       );
-      if (!user) return res.status(401).json({ error: "Usuario no registrado. Verifica el correo/usuario o crea una cuenta." });
-      if (user.password && password && user.password !== password) {
-        return res.status(401).json({ error: "Contraseña incorrecta." });
+      const storedHash = user?.password_hash || user?.password || "";
+      if (!user || !storedHash || !verifyPassword(pwd, storedHash)) {
+        recordLoginFailure(rateKey);
+        return res.status(401).json({ error: "Correo o contraseña incorrectos." });
       }
-      if (user.password && !password) {
-        return res.status(401).json({ error: "Ingrese su contraseña." });
+
+      if (user.activo === false) {
+        return res.status(403).json({ error: "Usuario suspendido. Contacte al administrador." });
       }
-      return res.status(200).json({ user, access_token: `cloud_${user.id}` });
+
+      if (user.role !== "admin" && user.centro_id) {
+        const centro = await readById(p, "Centro", user.centro_id);
+        if (centro?.estado === "Suspendido") {
+          return res.status(403).json({ error: "Este centro está suspendido. Contacte al propietario." });
+        }
+      }
+
+      clearLoginFailures(rateKey);
+
+      // Migración automática de clave en texto plano a bcrypt
+      if (!isBcryptHash(storedHash) || user.password) {
+        const updatedUser = { ...user, password_hash: hashPassword(pwd), updated_date: new Date().toISOString() };
+        delete updatedUser.password;
+        await p.query(
+          `UPDATE medicapp_records SET data = $2::jsonb, updated_date = NOW() WHERE entity = 'User' AND id = $1`,
+          [user.id, JSON.stringify(updatedUser)]
+        );
+      }
+
+      const token = signSessionToken(user);
+      setSessionCookie(res, req, token);
+      return res.status(200).json({ user: sanitizeUser(user) });
     }
 
-    if (action === "register") {
-      const clean = String(identifier || "").trim().toLowerCase();
-      if (!clean) return res.status(400).json({ error: "El correo es obligatorio." });
+    // A partir de aquí, todas las acciones requieren sesión válida
+    const session = getSessionFromRequest(req);
+    if (!session) {
+      return res.status(401).json({ error: "Sesión no iniciada o expirada." });
+    }
+    const sessionUser = await readById(p, "User", session.sub);
+    if (!sessionUser || sessionUser.activo === false) {
+      clearSessionCookie(res, req);
+      return res.status(401).json({ error: "Sesión inválida." });
+    }
+    if (sessionUser.role !== "admin" && sessionUser.centro_id) {
+      const centro = await readById(p, "Centro", sessionUser.centro_id);
+      if (centro?.estado === "Suspendido") {
+        return res.status(403).json({ error: "Centro suspendido." });
+      }
+    }
+
+    if (action === "me") {
+      return res.status(200).json({ user: sanitizeUser(sessionUser) });
+    }
+
+    if (action === "changePassword") {
+      const targetId = targetUserId || sessionUser.id;
+      const np = String(newPassword || "");
+      if (np.length < 6) {
+        return res.status(400).json({ error: "La nueva contraseña debe tener al menos 6 caracteres." });
+      }
+      const target = await readById(p, "User", targetId);
+      if (!target) return res.status(404).json({ error: "Usuario no encontrado." });
+
+      const esPropietario = sessionUser.role === "admin";
+      const esAdminCentroMismoCentro =
+        sessionUser.cargo === "Administrador" &&
+        sessionUser.centro_id &&
+        target.centro_id === sessionUser.centro_id &&
+        target.role !== "admin";
+      const esMismoUsuario = target.id === sessionUser.id;
+
+      if (!esMismoUsuario && !esPropietario && !esAdminCentroMismoCentro) {
+        return res.status(403).json({ error: "No tienes permiso para cambiar esta contraseña." });
+      }
+
+      if (esMismoUsuario && !esPropietario) {
+        const stored = target.password_hash || target.password || "";
+        if (!verifyPassword(currentPassword, stored)) {
+          return res.status(400).json({ error: "La contraseña actual es incorrecta." });
+        }
+      }
+
+      const nextUser = {
+        ...target,
+        password_hash: hashPassword(np),
+        updated_date: new Date().toISOString(),
+      };
+      delete nextUser.password;
+      await p.query(
+        `UPDATE medicapp_records SET data = $2::jsonb, updated_date = NOW() WHERE entity = 'User' AND id = $1`,
+        [target.id, JSON.stringify(nextUser)]
+      );
+      return res.status(200).json({ ok: true, user: sanitizeUser(nextUser) });
+    }
+
+    if (action === "migratePasswords") {
+      if (sessionUser.role !== "admin") {
+        return res.status(403).json({ error: "Solo el propietario puede migrar contraseñas." });
+      }
       const users = await readAll(p, "User");
-      let user = users.find((u) => String(u.email || "").toLowerCase() === clean);
-      if (!user) {
+      let migrated = 0;
+      for (const u of users) {
+        if (u.password && !u.password_hash) {
+          const nextU = {
+            ...u,
+            password_hash: isBcryptHash(u.password) ? u.password : hashPassword(u.password),
+            updated_date: new Date().toISOString(),
+          };
+          delete nextU.password;
+          await p.query(
+            `UPDATE medicapp_records SET data = $2::jsonb, updated_date = NOW() WHERE entity = 'User' AND id = $1`,
+            [u.id, JSON.stringify(nextU)]
+          );
+          migrated += 1;
+        }
+      }
+      return res.status(200).json({ ok: true, migrated });
+    }
+
+    if (!entity || !ALLOWED_ENTITIES.has(entity)) {
+      return res.status(400).json({ error: "Entidad no permitida." });
+    }
+
+    // Gestión de usuarios (User)
+    if (entity === "User") {
+      const esPropietario = sessionUser.role === "admin";
+      const esAdminCentro = sessionUser.cargo === "Administrador" && Boolean(sessionUser.centro_id);
+      if (!esPropietario && !esAdminCentro) {
+        if (action === "get" && String(id) === sessionUser.id) {
+          return res.status(200).json({ item: sanitizeUser(sessionUser) });
+        }
+        return res.status(403).json({ error: "Sin permisos sobre usuarios." });
+      }
+
+      if (action === "list" || action === "filter") {
+        const all = await readAll(p, "User");
+        const scoped = esPropietario ? all : all.filter((u) => u.centro_id === sessionUser.centro_id);
+        const filtered = query ? scoped.filter((r) => matchesQuery(r, query)) : scoped;
+        const sorted = sortRows(filtered, sort);
+        const out = typeof limit === "number" ? sorted.slice(0, limit) : sorted;
+        return res.status(200).json({ items: out.map(sanitizeUser), total: sorted.length });
+      }
+
+      if (action === "get") {
+        const target = await readById(p, "User", id);
+        if (!target) return res.status(200).json({ item: null });
+        if (!esPropietario && target.centro_id !== sessionUser.centro_id) {
+          return res.status(403).json({ error: "Acceso denegado." });
+        }
+        return res.status(200).json({ item: sanitizeUser(target) });
+      }
+
+      if (action === "create") {
+        const email = String(data?.email || "").trim().toLowerCase();
+        if (!email) return res.status(400).json({ error: "El correo es obligatorio." });
+        const all = await readAll(p, "User");
+        if (all.some((u) => String(u.email || "").toLowerCase() === email)) {
+          return res.status(409).json({ error: "Ya existe un usuario con ese correo." });
+        }
+        const rawPwd = String(data?.password || "");
+        if (rawPwd.length < 6) {
+          return res.status(400).json({ error: "La contraseña inicial debe tener al menos 6 caracteres." });
+        }
         const now = new Date().toISOString();
-        user = {
-          id: randomUUID(),
-          email: clean,
-          full_name: full_name || clean.split("@")[0],
-          role: users.length === 0 ? "admin" : "user",
-          cargo: "Administrador",
-          centro_id: "",
-          password: password || "Medic2026!",
+        const record = {
+          ...(data || {}),
+          id: data?.id || randomUUID(),
+          email,
+          role: esPropietario && data?.role === "admin" ? "admin" : "user",
+          centro_id: esPropietario ? (data?.centro_id ?? "") : sessionUser.centro_id,
+          activo: data?.activo !== false,
+          password_hash: hashPassword(rawPwd),
           created_date: now,
           updated_date: now,
         };
+        delete record.password;
         await p.query(
-          `INSERT INTO medicapp_records (entity, id, data) VALUES ('User', $1, $2::jsonb)`,
-          [user.id, JSON.stringify(user)]
+          `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
+           VALUES ('User', $1, $2::jsonb, NOW(), NOW())`,
+          [record.id, JSON.stringify(record)]
         );
+        return res.status(200).json({ item: sanitizeUser(record) });
       }
-      return res.status(200).json({ user, access_token: `cloud_${user.id}` });
+
+      if (action === "update") {
+        const existing = await readById(p, "User", id);
+        if (!existing) return res.status(200).json({ item: null });
+        if (!esPropietario && (existing.centro_id !== sessionUser.centro_id || existing.role === "admin")) {
+          return res.status(403).json({ error: "Sin permisos para editar este usuario." });
+        }
+        const cleanPatch = { ...(patch || {}) };
+        if (!esPropietario) {
+          delete cleanPatch.role;
+          delete cleanPatch.centro_id;
+        }
+        if (cleanPatch.email) cleanPatch.email = String(cleanPatch.email).trim().toLowerCase();
+        if (cleanPatch.password) {
+          cleanPatch.password_hash = hashPassword(cleanPatch.password);
+          delete cleanPatch.password;
+        }
+        const updated = { ...existing, ...cleanPatch, updated_date: new Date().toISOString() };
+        delete updated.password;
+        await p.query(
+          `UPDATE medicapp_records SET data = $2::jsonb, updated_date = NOW() WHERE entity = 'User' AND id = $1`,
+          [String(id), JSON.stringify(updated)]
+        );
+        return res.status(200).json({ item: sanitizeUser(updated) });
+      }
+
+      if (action === "delete") {
+        const existing = await readById(p, "User", id);
+        if (!existing) return res.status(200).json({ deleted: false, id });
+        if (existing.id === sessionUser.id || existing.role === "admin") {
+          return res.status(403).json({ error: "No se puede eliminar esta cuenta." });
+        }
+        if (!esPropietario && existing.centro_id !== sessionUser.centro_id) {
+          return res.status(403).json({ error: "Sin permisos." });
+        }
+        const result = await p.query(`DELETE FROM medicapp_records WHERE entity = 'User' AND id = $1`, [String(id)]);
+        return res.status(200).json({ deleted: result.rowCount > 0, id });
+      }
+
+      return res.status(400).json({ error: "Acción no soportada para User." });
     }
 
-    if (!entity) return res.status(400).json({ error: "Missing entity" });
+    // Resto de entidades: verificar permiso de módulo/cargo
+    if (!hasFeaturePermission(sessionUser, entity, action)) {
+      return res.status(403).json({ error: "No tienes permiso para realizar esta acción." });
+    }
+
+    const forceCentro = sessionUser.role !== "admin";
 
     if (action === "list") {
       const all = await readAll(p, entity);
-      const sorted = sortRows(all, sort);
+      const visible = all.filter((r) => rowVisibleForUser(entity, r, sessionUser));
+      const sorted = sortRows(visible, sort);
       const out = typeof limit === "number" ? sorted.slice(0, limit) : sorted;
-      return res.status(200).json({ items: out, total: sorted.length });
+      return res.status(200).json({ items: out.map((r) => sanitizeOut(entity, r)), total: sorted.length });
     }
 
     if (action === "filter") {
+      const safeQuery = { ...(query || {}) };
+      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+        safeQuery.centro_id = sessionUser.centro_id;
+      }
       const all = await readAll(p, entity);
-      const filtered = all.filter((r) => matchesQuery(r, query));
+      const filtered = all.filter((r) => rowVisibleForUser(entity, r, sessionUser) && matchesQuery(r, safeQuery));
       const sorted = sortRows(filtered, sort);
       const out = typeof limit === "number" ? sorted.slice(0, limit) : sorted;
-      return res.status(200).json({ items: out, total: sorted.length });
+      return res.status(200).json({ items: out.map((r) => sanitizeOut(entity, r)), total: sorted.length });
     }
 
     if (action === "get") {
-      const { rows } = await p.query(
-        `SELECT data FROM medicapp_records WHERE entity = $1 AND id = $2 LIMIT 1`,
-        [entity, String(id)]
-      );
-      return res.status(200).json({ item: rows[0]?.data ?? null });
+      const row = await readById(p, entity, id);
+      if (!row) return res.status(200).json({ item: null });
+      if (!rowVisibleForUser(entity, row, sessionUser)) {
+        return res.status(403).json({ error: "Acceso denegado." });
+      }
+      return res.status(200).json({ item: sanitizeOut(entity, row) });
     }
 
     if (action === "count") {
+      const safeQuery = { ...(query || {}) };
+      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+        safeQuery.centro_id = sessionUser.centro_id;
+      }
       const all = await readAll(p, entity);
-      const count = query ? all.filter((r) => matchesQuery(r, query)).length : all.length;
+      const visible = all.filter((r) => rowVisibleForUser(entity, r, sessionUser));
+      const count = query ? visible.filter((r) => matchesQuery(r, safeQuery)).length : visible.length;
       return res.status(200).json({ count });
     }
 
     if (action === "aggregate") {
+      const safeQuery = { ...(query || {}) };
+      if (forceCentro && entity !== "Cie10" && entity !== "Centro") {
+        safeQuery.centro_id = sessionUser.centro_id;
+      }
       const all = await readAll(p, entity);
-      const rows = all.filter((r) => matchesQuery(r, query));
+      const rows = all.filter((r) => rowVisibleForUser(entity, r, sessionUser) && matchesQuery(r, safeQuery));
       const sumFields = Array.isArray(sum) ? sum : [];
       if (!groupBy) {
         const result = { count: rows.length };
@@ -395,6 +571,9 @@ export default async function handler(req, res) {
         updated_date: now,
         ...(data || {}),
       };
+      if (forceCentro) {
+        record.centro_id = sessionUser.centro_id;
+      }
       await p.query(
         `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
          VALUES ($1, $2, $3::jsonb, NOW(), NOW())
@@ -414,6 +593,9 @@ export default async function handler(req, res) {
           updated_date: now,
           ...item,
         };
+        if (forceCentro) {
+          record.centro_id = sessionUser.centro_id;
+        }
         await p.query(
           `INSERT INTO medicapp_records (entity, id, data, created_date, updated_date)
            VALUES ($1, $2, $3::jsonb, NOW(), NOW())
@@ -426,12 +608,14 @@ export default async function handler(req, res) {
     }
 
     if (action === "update") {
-      const { rows } = await p.query(
-        `SELECT data FROM medicapp_records WHERE entity = $1 AND id = $2 LIMIT 1`,
-        [entity, String(id)]
-      );
-      if (!rows[0]) return res.status(200).json({ item: null });
-      const updated = { ...rows[0].data, ...(patch || {}), updated_date: new Date().toISOString() };
+      const existing = await readById(p, entity, id);
+      if (!existing) return res.status(200).json({ item: null });
+      if (!rowVisibleForUser(entity, existing, sessionUser)) {
+        return res.status(403).json({ error: "Acceso denegado." });
+      }
+      const safePatch = { ...(patch || {}) };
+      if (forceCentro) delete safePatch.centro_id;
+      const updated = { ...existing, ...safePatch, updated_date: new Date().toISOString() };
       await p.query(
         `UPDATE medicapp_records SET data = $3::jsonb, updated_date = NOW() WHERE entity = $1 AND id = $2`,
         [entity, String(id), JSON.stringify(updated)]
@@ -443,10 +627,12 @@ export default async function handler(req, res) {
       const all = await readAll(p, entity);
       let count = 0;
       const now = new Date().toISOString();
+      const safePatch = { ...(patch || {}) };
+      if (forceCentro) delete safePatch.centro_id;
       for (const row of all) {
-        if (!matchesQuery(row, query)) continue;
+        if (!rowVisibleForUser(entity, row, sessionUser) || !matchesQuery(row, query)) continue;
         count += 1;
-        const updated = { ...row, ...(patch || {}), updated_date: now };
+        const updated = { ...row, ...safePatch, updated_date: now };
         await p.query(
           `UPDATE medicapp_records SET data = $3::jsonb, updated_date = NOW() WHERE entity = $1 AND id = $2`,
           [entity, row.id, JSON.stringify(updated)]
@@ -456,6 +642,11 @@ export default async function handler(req, res) {
     }
 
     if (action === "delete") {
+      const existing = await readById(p, entity, id);
+      if (!existing) return res.status(200).json({ deleted: false, id });
+      if (!rowVisibleForUser(entity, existing, sessionUser)) {
+        return res.status(403).json({ error: "Acceso denegado." });
+      }
       const result = await p.query(
         `DELETE FROM medicapp_records WHERE entity = $1 AND id = $2`,
         [entity, String(id)]
@@ -467,15 +658,15 @@ export default async function handler(req, res) {
       const all = await readAll(p, entity);
       let deletedCount = 0;
       for (const row of all) {
-        if (!matchesQuery(row, query)) continue;
+        if (!rowVisibleForUser(entity, row, sessionUser) || !matchesQuery(row, query)) continue;
         await p.query(`DELETE FROM medicapp_records WHERE entity = $1 AND id = $2`, [entity, row.id]);
         deletedCount += 1;
       }
       return res.status(200).json({ deletedCount });
     }
 
-    return res.status(400).json({ error: `Unknown action: ${action}` });
-  } catch (err) {
-    return res.status(500).json({ error: err?.message || "Database error" });
+    return res.status(400).json({ error: "Acción no válida." });
+  } catch {
+    return res.status(500).json({ error: "Error interno del servidor." });
   }
 }

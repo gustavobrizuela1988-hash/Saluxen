@@ -20,7 +20,7 @@ function Equipo() {
   const { centro, cargando: cargandoCentro } = useCentroActivo();
   const [miembros, setMiembros] = useState([]);
   const [email, setEmail] = useState("");
-  const [clave, setClave] = useState("Medic2026!");
+  const [clave, setClave] = useState("");
   const [nombre, setNombre] = useState("");
   const [cargo, setCargo] = useState("Recepción");
   const [especialidad, setEspecialidad] = useState("");
@@ -77,10 +77,15 @@ function Equipo() {
     setMensaje("");
     setOcupado(true);
     try {
+      if (clave.trim().length < 6) {
+        setError("La contraseña inicial debe tener al menos 6 caracteres.");
+        setOcupado(false);
+        return;
+      }
       const res = await invitar({
         data: {
           email: email.trim(),
-          password: clave.trim() || "Medic2026!",
+          password: clave.trim(),
           nombre: nombre.trim() || undefined,
           cargo,
           especialidad,
@@ -91,8 +96,8 @@ function Equipo() {
       setEmail("");
       setNombre("");
       setMpps("");
-      setClave("Medic2026!");
-      setMensaje(`Usuario creado. Acceso: ${res.email} / Clave: ${res.password}`);
+      setClave("");
+      setMensaje(`Usuario creado: ${res.email}`);
       await cargar();
     } catch (err) {
       setError(err?.message || "No se pudo crear el acceso.");
@@ -310,7 +315,7 @@ function Equipo() {
               <PasswordInput
                 value={clave}
                 onChange={(e) => setClave(e.target.value)}
-                placeholder="Medic2026!"
+                placeholder="Mínimo 6 caracteres"
               />
             </Field>
             <Field label="Cargo">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck2, CheckCircle2, Clock, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { callPublic } from "@/api/publicClient";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { toISODate } from "@/lib/clinica";
 import { fechasDisponiblesMedico, formatearHora12, horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
@@ -34,9 +34,9 @@ function AgendarGeneral() {
   });
 
   useEffect(() => {
-    base44.entities.Centro.list({ limit: 50 })
-      .then((page) => {
-        const list = (page?.items || []).filter((c) => c.estado !== "Suspendido");
+    callPublic({ action: "agendar_info" })
+      .then((res) => {
+        const list = res?.centros || [];
         setCentros(list);
         if (list[0]) setCentroId(list[0].id);
       })
@@ -45,16 +45,12 @@ function AgendarGeneral() {
 
   useEffect(() => {
     if (!centroId) return;
-    Promise.all([
-      base44.entities.Especialidad.filter({ centro_id: centroId }, { sort: "orden", limit: 50 }),
-      base44.entities.Medico.filter({ centro_id: centroId }, { sort: "nombre_completo", limit: 100 }),
-      base44.entities.Cita.filter({ centro_id: centroId, fecha_cita: { $gte: toISODate(new Date()) } }, { limit: 200 }),
-    ]).then(([esps, meds, cits]) => {
-      const listEsp = esps?.items || [];
-      const listMed = meds?.items || [];
+    callPublic({ action: "agendar_info", centroId }).then((res) => {
+      const listEsp = res?.especialidades || [];
+      const listMed = res?.medicos || [];
       setEspecialidades(listEsp);
       setMedicos(listMed);
-      setCitasExistentes(cits?.items || []);
+      setCitasExistentes(res?.horarios_ocupados || []);
       const espInicial = listEsp[0]?.nombre || listMed[0]?.especialidad_principal || "";
       const medInicial = listMed.find((m) => medicoTieneEspecialidad(m, espInicial)) || listMed[0];
       setForm((f) => ({
@@ -122,38 +118,22 @@ function AgendarGeneral() {
     }
     setEnviando(true);
     try {
-      const pacPage = await base44.entities.Paciente.filter(
-        { centro_id: centroId, cedula: form.cedula.trim() },
-        { limit: 1 }
-      );
-      let paciente = (pacPage?.items || [])[0];
-      if (!paciente) {
-        paciente = await base44.entities.Paciente.create({
-          centro_id: centroId,
-          nombre_completo: form.nombre_completo.trim(),
-          cedula: form.cedula.trim(),
-          telefono: form.telefono.trim(),
-          correo: form.correo.trim(),
-          activo: true,
-        });
-      }
-      const cita = await base44.entities.Cita.create({
-        centro_id: centroId,
-        paciente_id: paciente.id,
-        paciente_nombre: paciente.nombre_completo,
-        paciente_telefono: form.telefono.trim(),
-        paciente_correo: form.correo.trim(),
-        medico_id: medicoSeleccionado?.id || "",
-        medico_nombre: medicoSeleccionado?.nombre_completo || "Por asignar",
+      const res = await callPublic({
+        action: "agendar_crear",
+        centroId,
         especialidad: form.especialidad || medicoSeleccionado?.especialidad_principal || "Medicina General",
+        medico_id: medicoSeleccionado?.id || "",
         fecha_cita: form.fecha_cita,
         hora_cita: form.hora_cita,
-        tipo_atencion: "Consulta",
-        estado_cita: "Programada",
-        origen_web: true,
-        notas: form.motivo.trim() || "Agendada desde enlace web 24/7",
+        nombre_completo: form.nombre_completo.trim(),
+        cedula: form.cedula.trim(),
+        telefono: form.telefono.trim(),
+        correo: form.correo.trim(),
+        motivo: form.motivo.trim(),
       });
-      setConfirmado(cita);
+      setConfirmado(res.cita);
+    } catch (err) {
+      toast.error(err?.message || "No se pudo agendar la cita.");
     } finally {
       setEnviando(false);
     }

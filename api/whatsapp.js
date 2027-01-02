@@ -1,65 +1,29 @@
+import { getSessionFromRequest } from "./_auth.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const session = getSessionFromRequest(req);
+  if (!session) {
+    return res.status(401).json({ error: "Sesión requerida para enviar mensajes." });
+  }
+
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-    const { action = "send", phoneNumberId, accessToken, to, message, templateName, languageCode = "es", bridgeUrl, bridgeApiKey, instanceName } = body;
+    const { to, message, templateName, languageCode = "es" } = body;
 
-    // Modo Puente QR (Evolution API / WAHA) para obtener QR real de vinculación
-    if (action === "qr" && bridgeUrl) {
-      const base = bridgeUrl.replace(/\/+$/, "");
-      const inst = encodeURIComponent(instanceName || "Saluxen");
-      const qrRes = await fetch(`${base}/instance/connect/${inst}`, {
-        method: "GET",
-        headers: {
-          ...(bridgeApiKey ? { apikey: bridgeApiKey } : {}),
-        },
-      });
-      const qrData = await qrRes.json().catch(() => ({}));
-      if (!qrRes.ok) {
-        return res.status(qrRes.status).json({ error: qrData?.message || "No se pudo obtener el QR del servidor puente." });
-      }
-      return res.status(200).json({ ok: true, qr: qrData?.base64 || qrData?.qrcode?.base64 || qrData?.code || null, data: qrData });
-    }
-
-    if (action === "send_bridge" && bridgeUrl) {
-      const cleanTo = String(to || "").replace(/[^\d]/g, "");
-      const base = bridgeUrl.replace(/\/+$/, "");
-      const inst = encodeURIComponent(instanceName || "Saluxen");
-      const bRes = await fetch(`${base}/message/sendText/${inst}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(bridgeApiKey ? { apikey: bridgeApiKey } : {}),
-        },
-        body: JSON.stringify({ number: cleanTo, text: String(message || "") }),
-      });
-      const bData = await bRes.json().catch(() => ({}));
-      if (!bRes.ok) {
-        return res.status(bRes.status).json({ error: bData?.message || "Error enviando por servidor puente QR." });
-      }
-      return res.status(200).json({ ok: true, data: bData });
-    }
-
-    // Modo Oficial Meta WhatsApp Cloud API
-    const finalPhoneId = String(phoneNumberId || process.env.META_WA_PHONE_NUMBER_ID || "").trim();
-    const finalToken = String(accessToken || process.env.META_WA_ACCESS_TOKEN || "").trim();
+    // Solo usar credenciales de entorno del servidor (nunca tokens enviados por el navegador)
+    const finalPhoneId = String(process.env.META_WA_PHONE_NUMBER_ID || "").trim();
+    const finalToken = String(process.env.META_WA_ACCESS_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
 
     if (!finalPhoneId || !finalToken) {
-      return res.status(400).json({ error: "Falta Phone Number ID o Access Token de Meta WhatsApp Cloud." });
-    }
-    if (finalPhoneId.startsWith("+")) {
-      return res.status(400).json({
-        error: "En 'Phone Number ID' debes colocar el ID numérico de Meta (ej. 1048291034812), NO tu número +58.",
+      return res.status(503).json({
+        error: "WhatsApp Cloud API no está configurado en el servidor.",
       });
     }
-    if (!finalToken.startsWith("EAA")) {
-      return res.status(400).json({
-        error: "El Token de Meta debe comenzar por 'EAA...'. Verifica que el navegador no haya autocompletado tu contraseña.",
-      });
-    }
+
     const cleanTo = String(to || "").replace(/[^\d]/g, "");
     if (!cleanTo) {
       return res.status(400).json({ error: "Número de teléfono destino inválido." });
@@ -92,12 +56,11 @@ export default async function handler(req, res) {
     if (!metaRes.ok) {
       return res.status(metaRes.status).json({
         error: data?.error?.message || "Error al enviar mediante Meta WhatsApp Cloud API",
-        details: data,
       });
     }
 
     return res.status(200).json({ ok: true, data });
-  } catch (err) {
-    return res.status(500).json({ error: err?.message || "Error interno enviando WhatsApp" });
+  } catch {
+    return res.status(500).json({ error: "Error interno enviando WhatsApp." });
   }
 }

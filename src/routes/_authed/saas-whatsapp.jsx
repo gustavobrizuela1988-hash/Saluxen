@@ -31,7 +31,7 @@ function SaasWhatsapp() {
           setRegistroId(cfg.id);
           setPhoneId(String(cfg.phone_id || "").startsWith("+") ? "" : cfg.phone_id || "");
           setWabaId(cfg.waba_id === "admin@medicapp.local" ? "" : cfg.waba_id || "");
-          setToken(cfg.token === "admin123" ? "" : cfg.token || "");
+          setToken(cfg.token || "");
           setBridgeUrl(cfg.bridge_url || "");
           setBridgeKey(cfg.bridge_key || "");
           setInstanceName(cfg.instance_name || "Saluxen");
@@ -162,7 +162,7 @@ function SaasWhatsapp() {
         </p>
         <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[11.5px]">
           <li><strong>Phone Number ID</strong> es un código numérico de 15 dígitos que te da Meta en <em>developers.facebook.com → WhatsApp → API Setup</em> (ej. <code>104829103481209</code>), no es tu teléfono <code>+58...</code>.</li>
-          <li><strong>Token de Acceso</strong> siempre empieza por <code>EAAG...</code> (asegúrate de que el navegador no haya rellenado tu contraseña <code>admin123</code>).</li>
+          <li><strong>Token de Acceso</strong> siempre empieza por <code>EAAG...</code> (asegúrate de que el navegador no haya autocompletado tu contraseña).</li>
           <li><strong>Escanear QR desde "Dispositivos vinculados"</strong> requiere conectar un servidor puente como <strong>Evolution API</strong> o <strong>WAHA</strong> en el campo de abajo; Meta Cloud API funciona sin escanear QR y sin tener el teléfono encendido.</li>
         </ul>
       </div>

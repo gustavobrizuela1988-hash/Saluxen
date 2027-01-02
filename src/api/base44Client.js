@@ -6,10 +6,8 @@ const SEED_KEY = "medicapp_local_seeded_v2";
 const isBrowser = typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 const memoryStore = new Map();
 
-const MIGRATED_KEY = "medicapp_cloud_migrated_v1";
 const SPA_PURGED_KEY = "saluxen_spa_purged_v1";
 let cloudProbePromise = null;
-let migrationPromise = null;
 
 function purgeSpaLocalStorageOnce() {
   if (!isBrowser) return;
@@ -46,43 +44,21 @@ function purgeSpaLocalStorageOnce() {
 
 purgeSpaLocalStorageOnce();
 
-async function migrateLocalToCloudOnce() {
-  if (!isBrowser) return;
-  try {
-    if (window.localStorage.getItem(MIGRATED_KEY)) return;
-    window.localStorage.setItem(MIGRATED_KEY, "1");
-    const keys = Object.keys(window.localStorage).filter((k) => k.startsWith(STORAGE_PREFIX));
-    for (const key of keys) {
-      const entity = key.slice(STORAGE_PREFIX.length);
-      const raw = window.localStorage.getItem(key);
-      const rows = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(rows) && rows.length > 0) {
-        await callCloud({ action: "bulkCreate", entity, items: rows });
-      }
-    }
-  } catch {
-    // Ignore migration errors
-  }
-}
-
 async function isCloudEnabled() {
   if (!isBrowser) return false;
   if (!cloudProbePromise) {
-    cloudProbePromise = fetch("/api/db", { method: "GET" })
+    cloudProbePromise = fetch("/api/db", { method: "GET", credentials: "include" })
       .then((r) => r.json())
       .then((d) => Boolean(d?.configured))
       .catch(() => false);
   }
-  const enabled = await cloudProbePromise;
-  if (enabled && !migrationPromise) {
-    migrationPromise = migrateLocalToCloudOnce();
-  }
-  return enabled;
+  return cloudProbePromise;
 }
 
 async function callCloud(payload) {
   const res = await fetch("/api/db", {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
@@ -123,177 +99,7 @@ function writeStore(entityName, rows) {
 }
 
 function ensureSeedData() {
-  if (!isBrowser) return;
-  try {
-    if (window.localStorage.getItem(SEED_KEY)) return;
-    window.localStorage.setItem(SEED_KEY, "1");
-
-    if (readStore("Centro").length === 0) {
-      writeStore("Centro", [
-        {
-          id: "centro-demo-1",
-          nombre: "Clínica Demo Salud Integral",
-          tipo: "Clínica",
-          modulo: "clinica",
-          estado: "Activo",
-          especialidades: ["Medicina General", "Pediatría", "Cardiología"],
-          todas_especialidades: false,
-          rif: "J-40123456-7",
-          ciudad: "Caracas",
-          direccion: "Av. Principal de Las Mercedes, Edif. Salud Piso 3",
-          telefono: "0414-5550199",
-          correo: "contacto@clinicademo.com",
-          contacto_nombre: "Dra. Valeria Mendoza",
-          admin_email: "clinica@demo.com",
-          fecha_alta: new Date().toISOString().slice(0, 10),
-          mensualidad: 59,
-          demo_codigo: "clinica-demo",
-          demo_activo: true,
-          created_date: new Date().toISOString(),
-        },
-      ]);
-    }
-
-    const existingUsers = readStore("User");
-    if (existingUsers.length === 0 || !existingUsers.some((u) => u.email === "clinica@demo.com")) {
-      const baseUsers = existingUsers.length
-        ? existingUsers.map((u) => {
-            if (u.email === "admin@medicapp.local" || u.id === "local-admin") {
-              return {
-                ...u,
-                email: u.email === "admin@medicapp.local" ? "admin@saluxen.com" : u.email,
-                password: u.password || "admin123",
-              };
-            }
-            return u;
-          })
-        : [
-            {
-              id: "local-admin",
-              email: "admin@saluxen.com",
-              password: "admin123",
-              full_name: "Propietario Saluxen",
-              role: "admin",
-              cargo: "Administrador",
-              centro_id: "",
-              created_date: new Date().toISOString(),
-            },
-          ];
-      if (!baseUsers.some((u) => u.email === "clinica@demo.com")) {
-        baseUsers.push(
-          {
-            id: "demo-clinica-admin",
-            email: "clinica@demo.com",
-            password: "demo123",
-            full_name: "Dra. Valeria Mendoza",
-            role: "user",
-            cargo: "Administrador",
-            centro_id: "centro-demo-1",
-            created_date: new Date().toISOString(),
-          },
-          {
-            id: "demo-clinica-doc",
-            email: "doctor@demo.com",
-            password: "demo123",
-            full_name: "Dr. Carlos Rivas",
-            role: "user",
-            cargo: "Médico",
-            mpps: "MPPS 90421",
-            centro_id: "centro-demo-1",
-            created_date: new Date().toISOString(),
-          },
-          {
-            id: "demo-clinica-rec",
-            email: "recepcion@demo.com",
-            password: "demo123",
-            full_name: "Laura Gómez",
-            role: "user",
-            cargo: "Recepción",
-            centro_id: "centro-demo-1",
-            created_date: new Date().toISOString(),
-          }
-        );
-      }
-      writeStore("User", baseUsers);
-    }
-
-    if (readStore("Medico").length === 0) {
-      writeStore("Medico", [
-        {
-          id: "med-demo-1",
-          centro_id: "centro-demo-1",
-          nombre_completo: "Dr. Carlos Rivas",
-          especialidad_principal: "Medicina General",
-          colegiatura_mpps: "MPPS 90421",
-          activo: true,
-          created_date: new Date().toISOString(),
-        },
-      ]);
-    }
-
-    if (readStore("Paciente").length === 0) {
-      writeStore("Paciente", [
-        {
-          id: "pac-demo-1",
-          centro_id: "centro-demo-1",
-          codigo: "PAC-001",
-          nombre_completo: "María Fernanda Rojas",
-          cedula: "V-18456321",
-          fecha_nacimiento: "1988-04-12",
-          sexo: "Femenino",
-          telefono: "0414-1234567",
-          correo: "maria.rojas@ejemplo.com",
-          alergias_criticas: "Penicilina",
-          activo: true,
-          created_date: new Date().toISOString(),
-        },
-      ]);
-    }
-
-    if (readStore("Cie10").length === 0) {
-      const cie10Seed = [
-        ["J00", "Rinofaringitis aguda (resfriado común)"],
-        ["J06.9", "Infección aguda de las vías respiratorias superiores"],
-        ["I10", "Hipertensión esencial (primaria)"],
-        ["E11.9", "Diabetes mellitus tipo 2, sin complicaciones"],
-        ["K29.7", "Gastritis, no especificada"],
-        ["M54.5", "Lumbago no especificado"],
-        ["N39.0", "Infección de vías urinarias, sitio no especificado"],
-        ["R51", "Cefalea"],
-        ["A09", "Diarrea y gastroenteritis de presunto origen infeccioso"],
-        ["L20.9", "Dermatitis atópica, no especificada"],
-        ["Z00.0", "Examen médico general"],
-        ["Z34.9", "Supervisión de embarazo normal, no especificado"],
-      ].map(([codigo, descripcion], i) => ({
-        id: `cie10_${i + 1}`,
-        codigo,
-        descripcion,
-        created_date: new Date().toISOString(),
-      }));
-      writeStore("Cie10", cie10Seed);
-    }
-
-    if (readStore("Especialidad").length === 0) {
-      const espSeed = [
-        "Medicina General",
-        "Pediatría",
-        "Ginecología",
-        "Cardiología",
-        "Dermatología",
-        "Odontología",
-      ].map((nombre, i) => ({
-        id: `esp_${i + 1}`,
-        centro_id: "centro-demo-1",
-        nombre,
-        activa: true,
-        orden: i + 1,
-        created_date: new Date().toISOString(),
-      }));
-      writeStore("Especialidad", espSeed);
-    }
-  } catch {
-    // Ignore storage errors
-  }
+  // Sin cuentas ni claves de fábrica en el navegador
 }
 
 function makeId() {
@@ -606,90 +412,57 @@ const auth = {
     if (!isBrowser) return false;
     return Boolean(readSessionUser());
   },
-  setToken(token) {
-    if (!isBrowser || !token) return;
-    if (!readSessionUser()) {
-      writeSessionUser(DEFAULT_ADMIN);
-    }
-  },
+  setToken() {},
   async me() {
+    if (await isCloudEnabled()) {
+      const res = await callCloud({ action: "me" });
+      if (!res?.user) {
+        writeSessionUser(null);
+        throw Object.assign(new Error("Unauthorized"), { status: 401 });
+      }
+      writeSessionUser(res.user);
+      return res.user;
+    }
     const session = readSessionUser();
     if (!session) {
       throw Object.assign(new Error("Unauthorized"), { status: 401 });
     }
-    if (await isCloudEnabled()) {
-      const fresh = await entities.User.get(session.id);
-      if (fresh) {
-        writeSessionUser(fresh);
-        return fresh;
-      }
-      return session;
-    }
-    ensureSeedData();
-    const users = readStore("User");
-    const fresh = users.find((u) => u.id === session.id || u.email === session.email);
-    return fresh || session;
+    return session;
   },
   async isAuthenticated() {
-    return this.hasToken();
+    try {
+      await this.me();
+      return true;
+    } catch {
+      return false;
+    }
   },
   async login(credentials = {}) {
     const identifier = String(credentials.email || credentials.username || "").trim().toLowerCase();
     const password = String(credentials.password || "");
     if (!identifier) throw new Error("Ingrese su correo o usuario.");
+    if (!password) throw new Error("Ingrese su contraseña.");
     if (await isCloudEnabled()) {
       const res = await callCloud({ action: "login", identifier, password });
       writeSessionUser(res.user);
       return res;
     }
-    ensureSeedData();
-    const users = readStore("User");
-    const user = users.find(
-      (u) =>
-        String(u.email || "").toLowerCase() === identifier ||
-        String(u.username || "").toLowerCase() === identifier
-    );
-    if (!user) {
-      throw new Error("Usuario no registrado. Verifica el correo/usuario o crea una cuenta.");
-    }
-    if (user.password && password && user.password !== password) {
-      throw new Error("Contraseña incorrecta.");
-    }
-    if (user.password && !password && !credentials.quick) {
-      throw new Error("Ingrese su contraseña.");
-    }
-    writeSessionUser(user);
-    return { user, access_token: `local_${user.id}` };
+    throw new Error("Servidor de autenticación no disponible.");
   },
   async loginViaEmailPassword(email, password) {
     return this.login({ email, password });
   },
-  async register({ email, password, full_name } = {}) {
-    const cleanEmail = String(email || "").trim().toLowerCase();
-    if (!cleanEmail) throw new Error("El correo es obligatorio.");
-    if (await isCloudEnabled()) {
-      const res = await callCloud({ action: "register", identifier: cleanEmail, password, full_name });
-      writeSessionUser(res.user);
-      return res;
-    }
-    ensureSeedData();
-    const users = readStore("User");
-    let user = users.find((u) => String(u.email || "").toLowerCase() === cleanEmail);
-    if (!user) {
-      user = await entities.User.create({
-        email: cleanEmail,
-        full_name: full_name || cleanEmail.split("@")[0],
-        role: users.length === 0 ? "admin" : "user",
-        cargo: "Administrador",
-        centro_id: "",
-        password: password || "demo123",
-      });
-    }
-    writeSessionUser(user);
-    return { user, access_token: `local_${user.id}` };
+  async register() {
+    throw new Error("Registro público deshabilitado. Solicita acceso al administrador.");
   },
-  async verifyOtp({ email } = {}) {
-    return this.login({ email });
+  async changePassword({ currentPassword = "", newPassword = "", targetUserId } = {}) {
+    if (await isCloudEnabled()) {
+      return callCloud({ action: "changePassword", currentPassword, newPassword, targetUserId });
+    }
+    throw new Error("Servidor no disponible.");
+  },
+  async verifyOtp() {
+    throw new Error("Verificación no disponible.");
   },
   async resendOtp() {
     return { ok: true };
@@ -702,6 +475,13 @@ const auth = {
   },
   async logout(redirectUrl) {
     writeSessionUser(null);
+    try {
+      if (await isCloudEnabled()) {
+        await callCloud({ action: "logout" });
+      }
+    } catch {
+      // Ignore logout network errors
+    }
     if (isBrowser && redirectUrl) {
       window.location.href = "/login";
     }
@@ -712,11 +492,8 @@ const auth = {
     if (returnTo) url.searchParams.set("returnTo", returnTo);
     window.location.href = url.href;
   },
-  async loginWithProvider(_provider, returnTo = "/") {
-    await this.login({ email: "admin@saluxen.com", full_name: "Propietario Saluxen", quick: true });
-    if (isBrowser) {
-      window.location.href = returnTo || "/";
-    }
+  async loginWithProvider() {
+    throw new Error("Inicie sesión con su correo y contraseña.");
   },
   async updateMe(patch = {}) {
     const current = await this.me();

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle2, FileSignature } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { callPublic } from "@/api/publicClient";
 import { Button } from "@/components/forms/FormField";
 
 export const Route = createFileRoute("/consentimiento/$consentimientoId")({
@@ -18,8 +18,8 @@ function FirmaPublicaConsentimiento() {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    base44.entities.ConsentimientoFirmado.get(consentimientoId)
-      .then(setDoc)
+    callPublic({ action: "consentimiento_get", consentimientoId })
+      .then((r) => setDoc(r.doc || null))
       .catch(() => setDoc(null))
       .finally(() => setCargando(false));
   }, [consentimientoId]);
@@ -52,12 +52,12 @@ function FirmaPublicaConsentimiento() {
   const firmar = async () => {
     if (!doc) return;
     const firmaUrl = canvasRef.current?.toDataURL("image/png") || "";
-    const upd = await base44.entities.ConsentimientoFirmado.update(doc.id, {
+    const upd = await callPublic({
+      action: "consentimiento_firmar",
+      consentimientoId: doc.id,
       firma_url: firmaUrl,
-      estado: "Firmado",
-      fecha_firma: new Date().toISOString(),
     });
-    setDoc({ ...doc, ...(upd || {}), firma_url: firmaUrl, estado: "Firmado" });
+    setDoc({ ...doc, ...(upd?.doc || {}), firma_url: firmaUrl, estado: "Firmado" });
     toast.success("¡Consentimiento firmado correctamente!");
   };
 
