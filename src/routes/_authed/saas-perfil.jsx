@@ -453,7 +453,7 @@ function SaasPerfil() {
         <p className="mb-3 text-[11.5px] text-muted-foreground">
           Se aplica a su panel y a todos los centros que no hayan elegido un tema propio.
         </p>
-        <SelectorTema valor={form.tema || "claro"} onSelect={guardarTema} />
+        <SelectorTema valor={form.tema || "blanco"} onSelect={guardarTema} />
       </section>
 
       <section className="mt-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
