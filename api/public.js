@@ -46,6 +46,11 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
     const { action } = body;
 
+    if (action === "tema_plataforma") {
+      const [cfg] = await readAll(p, "ConfiguracionSaas");
+      return res.status(200).json({ tema: cfg?.tema || "" });
+    }
+
     if (action === "agendar_info") {
       const targetCentroId = body.centroId ? String(body.centroId) : "";
       const [centros, esps, meds, citas] = await Promise.all([
