@@ -234,15 +234,16 @@ const PERMISOS_POR_CARGO_SRV = {
   Otro: new Set(["panel", "pacientes", "agenda"]),
 };
 
+// Cualquiera de estos permisos habilita el dato: al atender se crean récipes, tratamientos, citas y cobros
 const ENTITY_FEATURE = {
   Paciente: "pacientes",
   Consulta: "consultas",
   EscalaAplicada: "consultas",
   AdjuntoClinico: "consultas",
-  Cita: "agenda",
-  Orden: "ordenes",
-  Tratamiento: "tratamientos",
-  Movimiento: "finanzas",
+  Cita: ["agenda", "consultas"],
+  Orden: ["ordenes", "consultas"],
+  Tratamiento: ["tratamientos", "consultas"],
+  Movimiento: ["finanzas", "consultas", "agenda"],
   Tarifa: "finanzas",
   Inventario: "finanzas",
   MaterialQuirurgico: "materiales",
@@ -266,6 +267,8 @@ const CONFIG_FEATURES = {
   ServicioClinico: ["ajustes"],
   RecursoClinico: ["ajustes"],
 };
+
+export const isOwnerOnly = (entity) => OWNER_ONLY_ENTITIES.has(entity);
 
 export function hasFeaturePermission(user, entity, action) {
   if (!user) return false;
@@ -292,7 +295,7 @@ export function hasFeaturePermission(user, entity, action) {
 
   const feat = ENTITY_FEATURE[entity];
   if (!feat) return true;
-  return userPerms.has(feat);
+  return [].concat(feat).some((f) => userPerms.has(f));
 }
 
 export function isProfessionalScoped(user) {
